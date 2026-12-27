@@ -556,6 +556,17 @@ export class ChatChannel {
     this.post({ kind: "cotTranslation", available: cot.available, targetLanguage: cot.targetLanguage });
   }
 
+  /**
+   * 回合级 Git 回退设置变化:通知界面立即显示/隐藏回退入口,并刷新当前会话的检查点状态。
+   * (安装/移除服务端插件由扩展 activate 侧负责;这里只同步 webview 视图)
+   */
+  postRollbackSetting(): void {
+    const enabled = vscode.workspace.getConfiguration("dsh").get<boolean>("installRollbackPlugin", false);
+    this.post({ kind: "rollbackSetting", enabled });
+    const current = this.hub.store.currentSessionId;
+    if (current) void this.refreshRollback(current);
+  }
+
   /** 账号接口要求的客户端元数据(版本 / 语言 / 时区)。 */
   private accountMeta() {
     return {
@@ -1028,6 +1039,8 @@ export class ChatChannel {
       plan: current ? store.plans.get(current) : undefined,
       // 0.2.2-rc.2:失败回合的继续生成资格
       continuation: current ? (store.continuations.get(current) ?? null) : null,
+      // 回合级 Git 回退默认关闭:设置 dsh.installRollbackPlugin 开启后才显示/生效
+      rollbackEnabled: vscode.workspace.getConfiguration("dsh").get<boolean>("installRollbackPlugin", false),
       // 0.2.2-rc.2+:按会话的 AgentTeam 开关(投影缺席 = 未组合该插件)
       agentTeam: current ? store.agentTeams.get(current) : undefined,
       feedback: current ? [...(store.feedback.get(current)?.values() ?? [])] : undefined,
@@ -1127,6 +1140,11 @@ export class ChatChannel {
   }
   /** 读取会话的回合快照记录并推送给前端(消息操作条据此显示回退按钮)。 */
   private async refreshRollback(sessionId: string) {
+    // 回合级 Git 回退默认关闭:设置未开启时不读取旧 .dsh/rollback 记录,也不暴露回退入口
+    if (!vscode.workspace.getConfiguration("dsh").get<boolean>("installRollbackPlugin", false)) {
+      this.post({ kind: "rollback", sessionId, available: false, checkpoints: [] });
+      return;
+    }
     // 读**生效**工作目录:Agent 用 working_directory / create_worktree 切走后,
     // 快照记录写在那个目录下;仍按会话头 cwd 读会读到旧树/空记录,「还原检查点」就会静默无效。
     const cwd = this.sessionCwd(sessionId);

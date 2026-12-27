@@ -5,7 +5,7 @@ import { createTranslator } from "./dsh/i18n";
 import { registerChatParticipant } from "./dsh/chatParticipant";
 import { folderCwd, setParticipantSession } from "./dsh/participantSessions";
 import { registerCommitMessageCommand } from "./dsh/commitMessage";
-import { ensureRollbackPluginInstalled } from "./dsh/rollbackInstall";
+import { ensureRollbackPluginInstalled, removeRollbackPluginInstalled } from "./dsh/rollbackInstall";
 import { ChatPanelProvider } from "./webview/panel";
 import { ChatWindowProvider } from "./webview/window";
 import { CordisPanelProvider } from "./webview/cordisPanel";
@@ -69,20 +69,42 @@ export function activate(ctx: vscode.ExtensionContext) {
   });
   output.appendLine(`[activate] 服务器地址 ${dshUrl()}`);
 
-  // ---------- 回合级 Git 回退服务端插件:自动安装进用户的 DSH web profile ----------
+  // ---------- 回合级 Git 回退服务端插件:默认关闭,用户显式开启设置后才安装/启用 ----------
   // 快照/回退命令(/rollback /redo /checkpoints)由服务端插件承担;扩展把编译好的插件
-  // 打进 vsix 的 resources/dsh-git-rollback,激活时幂等安装(带版本标记),服务器下次启动生效。
+  // 打进 vsix 的 resources/dsh-git-rollback。设置 dsh.installRollbackPlugin 默认 false:
+  // 关闭时不安装,并移除本扩展之前托管安装的副本/装载行;开启时才幂等安装。
   const bundledRollbackDir = join(ctx.extensionUri.fsPath, "resources", "dsh-git-rollback");
+  const rollbackEnabled = () => cfg().get<boolean>("installRollbackPlugin", false);
   const rollbackInstall = { checked: false };
-  const installPromise = (async () => {
-    if (!cfg().get<boolean>("installRollbackPlugin", true)) return;
-    const result = await ensureRollbackPluginInstalled(bundledRollbackDir);
-    output.appendLine(`[rollback-plugin] 安装结果: ${JSON.stringify(result)}`);
-  })();
+  const syncRollbackPlugin = async (): Promise<{ action: "install" | "remove"; changed: boolean; installed?: boolean; removed?: boolean; reason?: string }> => {
+    if (rollbackEnabled()) {
+      const result = await ensureRollbackPluginInstalled(bundledRollbackDir);
+      output.appendLine(`[rollback-plugin] 安装结果: ${JSON.stringify(result)}`);
+      return { action: "install", ...result };
+    }
+    const result = await removeRollbackPluginInstalled(bundledRollbackDir);
+    if (result.changed) output.appendLine(`[rollback-plugin] 已停用并移除: ${JSON.stringify(result)}`);
+    return { action: "remove", ...result };
+  };
+  let installPromise = syncRollbackPlugin();
 
-  // 服务器上线后:若插件文件已就位但运行中的服务器未加载(安装发生在服务器启动之后),提示一键重启
+  const restartRollbackServer = async (noticeKey: string) => {
+    const restart = t("rollback.pluginRestartNow");
+    const pick = await vscode.window.showInformationMessage(t(noticeKey), restart);
+    if (pick !== restart) return;
+    if (hub.server.status.startedByUs) {
+      await hub.server.stop();
+      const ready = await hub.ensureReady();
+      output.appendLine(`[rollback-plugin] 重启结果: ${ready.ok ? "ok" : (ready.message ?? "failed")}`);
+      void vscode.window.showInformationMessage(t("rollback.pluginRestarted"));
+    } else {
+      void vscode.window.showInformationMessage(t("rollback.pluginManualRestart"));
+    }
+  };
+
+  // 服务器上线后:开启设置且插件文件已就位但运行中的服务器未加载时,提示一键重启
   const checkRollbackActive = async () => {
-    if (rollbackInstall.checked || !cfg().get<boolean>("installRollbackPlugin", true)) return;
+    if (rollbackInstall.checked || !rollbackEnabled()) return;
     rollbackInstall.checked = true;
     try {
       await installPromise;
@@ -96,18 +118,12 @@ export function activate(ctx: vscode.ExtensionContext) {
       output.appendLine(`[rollback-plugin] 生效检测失败: ${String(error)}`);
       return;
     }
-    const restart = t("rollback.pluginRestartNow");
-    const pick = await vscode.window.showInformationMessage(t("rollback.pluginInstalledHint"), restart);
-    if (pick !== restart) return;
-    if (hub.server.status.startedByUs) {
-      await hub.server.stop();
-      const ready = await hub.ensureReady();
-      output.appendLine(`[rollback-plugin] 重启结果: ${ready.ok ? "ok" : (ready.message ?? "failed")}`);
-      void vscode.window.showInformationMessage(t("rollback.pluginRestarted"));
-    } else {
-      void vscode.window.showInformationMessage(t("rollback.pluginManualRestart"));
-    }
+    await restartRollbackServer("rollback.pluginInstalledHint");
   };
+  // 关闭设置时若本次确实移除了旧安装,提示重启让服务端卸载插件
+  void installPromise.then((result) => {
+    if (result.action === "remove" && result.changed && hub.status.serverUp) void restartRollbackServer("rollback.pluginDisabledHint");
+  });
   hub.onStatus((status) => {
     if (status.serverUp && !rollbackInstall.checked) void checkRollbackActive();
   });
@@ -369,6 +385,22 @@ export function activate(ctx: vscode.ExtensionContext) {
   // ---------- 配置变更 ----------
   ctx.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("dsh.installRollbackPlugin")) {
+        rollbackInstall.checked = false;
+        installPromise = syncRollbackPlugin();
+        // 界面立即同步开关状态(隐藏/显示回退入口与斜杠提示,无需等服务器重启)
+        panelProvider?.postRollbackSetting();
+        chatWindow.postRollbackSetting();
+        void installPromise.then((result) => {
+          if (!hub.status.serverUp) return;
+          if (result.action === "install" && result.installed) {
+            rollbackInstall.checked = true;
+            void restartRollbackServer("rollback.pluginInstalledHint");
+          } else if (result.action === "remove" && result.changed) {
+            void restartRollbackServer("rollback.pluginDisabledHint");
+          }
+        });
+      }
       if (e.affectsConfiguration("dsh.url")) {
         void vscode.window
           .showInformationMessage(t("msg.reloadTitle"), t("msg.reloadAction"))

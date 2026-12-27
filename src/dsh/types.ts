@@ -1,6 +1,23 @@
 /**
- * DSH Web API 的 wire 类型(对齐 @deepseek-ai/dsh 0.2.2-rc.3 的 Typert Remote 契约,
- * 同时兼容 0.2.2-rc.1 | rc.2 / 0.2.1-rc.5 | rc.4 | rc.3 | rc.2 | rc.1 / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1 的参数名与端点差异)。
+ * DSH Web API 的 wire 类型(对齐 @deepseek-ai/dsh 0.4.0-rc.1 的 Typert Remote 契约,
+ * 同时兼容 0.2.2-rc.1 | rc.2 | rc.3 / 0.2.1-rc.5 | rc.4 | rc.3 | rc.2 | rc.1 / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1 的参数名与端点差异)。
+ *
+ * 0.2.2-rc.3 → 0.4.0-rc.1(已按已发布包机械 diff + 真实 0.4.0-rc.1 服务器逐项实机验证):
+ * - 端点 256 → 371:新增 129、移除 14、签名变化 17。本扩展用到的端点里:
+ *   **移除 session/modelCatalog** → models/catalog(扩展已映射回 {current,routable,groups,failures});
+ *   **移除 session/page** → session/events(同参,返回 records / cursor / hasMore);
+ *   **移除 session/search** → 流式 session/searchStream(matches 帧 items + done{hasMore,available,complete});
+ *   这三个端点在老宿主上按 method-unavailable/404 自动回退旧端点,新宿主优先新端点;
+ * - 移除 session/canOpenWorkspacePath / openWorkspacePath / workspacePathApplications /
+ *   initializeDefaultModel 与 forgePanel 工作树类端点:扩展未调用,或已被 desktopFiles/* 取代;
+ * - 会话投影 27 → 30:移除 forgeWorktree,新增 agentPresetSelectable / sessionWorktree / timeline /
+ *   workingDirectoryHost;workingDirectory 仍为 string|null,sessionListMetadata 来源包变化但字段兼容;
+ * - 会话事件 38 → 37:移除 tool-workflow/agent-start|agent-end|run-end,新增 action-cards/decision、
+ *   environment/change;扩展对未知事件保持忽略,不阻塞现有渲染;
+ * - 0.4 新增的网页端功能(会话全文搜索、辅助模型配置、多本地目录工作区、连接器/自定义 MCP、
+ *   Forge 审阅/工作树拆分、Office 预览、朗读、设备中心、远程连接等)属可选组合包或尚未接入扩展 UI,
+ *   部署未组合时对应端点返回不可用,扩展跳过即可,不影响核心聊天;
+ * - 0.4.0-rc.1 服务端要求 Node ^24.22.3 || >=26.13.1(扩展自身构建目标保持 node20)。
  *
  * 0.2.2-rc.1 → 0.2.2-rc.3(已按已发布包机械 diff + 真实 rc.3 服务器逐项实机验证):
  * - 端点 224 → 256:新增 37、移除 5、签名变化 2。本扩展用到的端点里:

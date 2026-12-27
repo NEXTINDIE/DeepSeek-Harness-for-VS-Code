@@ -65,6 +65,11 @@ export class ChatWindowProvider {
     return this.panel !== undefined;
   }
 
+  /** 回合级 Git 回退设置变化:转发给打开的独立聊天窗口。 */
+  postRollbackSetting(): void {
+    this.channel?.postRollbackSetting();
+  }
+
   /**
    * 平台 webview 预载失败(Service Worker 注册 InvalidStateError)恢复。
    * 第一次:销毁并重建面板 —— 新 iframe 会让平台预载页重新注册 Service Worker,

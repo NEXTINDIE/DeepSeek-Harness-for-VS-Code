@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "Cet hôte (DSH < 0.2.2) ne prend pas en charge l'exécution immédiate de tâches d'automatisation.",
   "hub.scheduleUnsupportedDeleteInactive": "Cet hôte (DSH < 0.2.2) ne prend pas en charge l'effacement groupé des tâches terminées.",
   "notice.continueGenerationFailed": "Échec de la reprise de la génération : {error}",
-  "notice.agentTeamToggleFailed": "Échec du basculement de la collaboration d'équipe d'agents : {error}"
+  "notice.agentTeamToggleFailed": "Échec du basculement de la collaboration d'équipe d'agents : {error}",
+  "rollback.pluginDisabledHint": "Le plugin de restauration Git par tour a été désactivé et supprimé du profil web DSH. Redémarrez le serveur DSH pour appliquer la modification."
 }

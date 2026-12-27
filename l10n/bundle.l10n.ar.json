@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "هذا المضيف (DSH < 0.2.2) لا يدعم تشغيل مهام الأتمتة فورًا.",
   "hub.scheduleUnsupportedDeleteInactive": "هذا المضيف (DSH < 0.2.2) لا يدعم مسح المهام المنتهية دفعة واحدة.",
   "notice.continueGenerationFailed": "فشل متابعة التوليد: {error}",
-  "notice.agentTeamToggleFailed": "فشل تبديل تعاون فريق الوكلاء: {error}"
+  "notice.agentTeamToggleFailed": "فشل تبديل تعاون فريق الوكلاء: {error}",
+  "rollback.pluginDisabledHint": "تم تعطيل ملحق التراجع Git لكل جولة وإزالته من ملف تعريف DSH على الويب. أعد تشغيل خادم DSH لتطبيق التغيير."
 }

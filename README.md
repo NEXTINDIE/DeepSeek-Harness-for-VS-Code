@@ -6,7 +6,7 @@
 > npx @deepseek-ai/dsh web
 > ```
 
-[中文版](#chinese) | Publisher: Jager · Latest: 0.13.73
+[中文版](#chinese) | Publisher: Jager · Latest: 0.13.74
 
 Use [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) directly in VS Code, alongside ChatGPT / Copilot: the built-in `@dsh` chat participant, secondary sidebar / standalone chat windows, workspaces / jobs / trajectory / settings panels, turn-level Git rollback, and a **multi-language UI** (简体中文 / 繁體中文 / English / 日本語 / 한국어 / Deutsch / Français / Español / Português / ไทย / Bahasa Indonesia / Türkçe / Русский / العربية — follows the VS Code display language or switch manually).
 
@@ -23,7 +23,7 @@ Use [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) 
 - **Turn footer stats** (web parity): a `Usage 25.8K tok` pill (click for provider/model, cache hit rate, uncached input, cache read/write, output with reasoning share), a `Ran for 5m 57s` pill (click for total turn time, output TPS, time to first token), and the local clock of the closing message at the row's right end (`HH:mm`, `M/D HH:mm` for earlier days, `Y-M-D HH:mm` for other years). While the session is running, an earlier turn's action row and stats stay hidden and fade in on hover (only the settled latest turn shows them) — the web's `data-actions-reveal` behaviour.
 - **Step timeline** (web ToolRow / ThinkRow parity): thinking and tool calls render as one-line process rows on a left rail — `思考 • <first line>` (expanded while it streams, collapsed once thinking ends, manual toggles preserved) and `Read/Write/Pwsh/Grep • <human summary>` with a status dot, a running sweep animation, and the full arguments/result (plus image results) behind a click; rows appear live as each event arrives, each run of rows ends with a web-style summary line (`1 command · read 1 file · searched 2 times`) that folds or unfolds that run when clicked, and the activity line above the composer names the running action (tool title + summary) rather than a generic label. Long JSON no longer floods the row.
 - **Deliverable file cards** (web `present` parity): files the model delivers appear as cards at the turn tail — file name + description, an **Open** button (opens the file, or the HEAD→worktree diff for tracked files) and a **⋯ menu** with "Open with default app" and "Reveal in File Explorer".
-- **Turn-level Git rollback** (↩ button on each assistant turn + branch-menu entries): the DSH server-side plugin `dsh-git-rollback` snapshots the workspace's git state (tracked + untracked files) at every turn start into hidden refs (`refs/dsh/checkpoints/<sid>`, zero pollution of your branch history) and records them under `.dsh/rollback`; the button restores the workspace to the state before that turn. Commands `/rollback [N]`, `/redo`, `/checkpoints` work in both the web command panel and the VS Code chat (rollback is non-destructive: the pre-rollback state is saved first, `/redo` restores it, ignored files are never touched). Each message's ⋯/branch menu also offers **"Undo this turn's file changes"** (preview-and-confirm review dialog, reverses only the files that turn changed — your own commits and HEAD stay untouched), **"View checkpoints"**, and "Undo this turn's changes and branch from here". The web chat gets the same Copilot-style turn dividers and a floating restore dialog out of the box (plugin web half, served via the DSH client-modules pipeline).
+- **Turn-level Git rollback (opt-in, off by default)**: turn on `dsh.installRollbackPlugin` to install and activate the bundled DSH server-side plugin `dsh-git-rollback`. While the setting is off, the rollback buttons, branch-menu rollback entries, turn dividers and `/rollback` `/redo` `/checkpoints` completions stay hidden. When enabled, the plugin snapshots the workspace's git state (tracked + untracked files) at every turn start into hidden refs (`refs/dsh/checkpoints/<sid>`, zero pollution of your branch history) and records them under `.dsh/rollback`; the ↩ button on each assistant turn restores the workspace to the state before that turn. Commands `/rollback [N]`, `/redo`, `/checkpoints` work in both the web command panel and the VS Code chat (rollback is non-destructive: the pre-rollback state is saved first, `/redo` restores it, ignored files are never touched). Each message's ⋯/branch menu also offers **"Undo this turn's file changes"** (preview-and-confirm review dialog, reverses only the files that turn changed — your own commits and HEAD stay untouched), **"View checkpoints"**, and "Undo this turn's changes and branch from here". With the plugin enabled, the web chat also gets the same Copilot-style turn dividers and a floating restore dialog (plugin web half, served via the DSH client-modules pipeline).
 
 ![Undo turn's changes review dialog](https://raw.githubusercontent.com/NEXTINDIE/DeepSeek-Harness-for-VS-Code/main/media/git.jpg)
 
@@ -77,7 +77,7 @@ Prerequisites: VS Code ≥ 1.90 (built-in chat ≥ 1.95; secondary sidebar conta
 - **↑ / ↓ recall your previous inputs** (like a shell, feature request issue #20): press ↑ with the caret at the start of the first line (or in a one-line input) to walk back through everything you have sent, ↓ to walk forward, and ↓ past the newest entry restores whatever you were typing before you started browsing (Esc does the same). Editing a recalled entry keeps your edit instead of overwriting it, arrow keys still move the caret inside multi-line text, and the history survives hiding or reloading the view.
 - `/` button (bottom-left): command menu (plan / compact / goal / feedback / permission / skills / .claude). Most entries insert the command into the input (press Enter to run); **Compact context** runs `/compact` straight away and the conversation shows a live compaction row — a sweep while compacting, then "Compacted N history items (~T tokens)" with the summary expandable, and the compacted range collapses into that row (the same row appears for automatic compaction).
 - `+` button next to it: add file / add folder; the blue chip is the auto-attached active file.
-- Message actions: click the forked-line icon to open the branch/rewind menu — counter-clockwise arrow "Rewind here", forked icon "Branch from here", up-left fold "Branch and rewind earlier", plus "Undo this turn's file changes" / "View checkpoints" when the git-rollback plugin is active; branch sessions also show the up-left arrow "Back to main". The counter-clockwise arrow on each assistant turn (when the DSH server-side plugin is active) restores the workspace to the state before that turn.
+- Message actions: click the forked-line icon to open the branch/rewind menu — forked icon "Branch from here"; when `dsh.installRollbackPlugin` is on, it also offers "Undo this turn's file changes" / "View checkpoints" / "Undo this turn's changes and branch from here"; branch sessions also show the up-left arrow "Back to main". When the setting and plugin are enabled, the counter-clockwise restore button on each assistant turn restores the workspace to the state before that turn; with the default off setting none of the rollback entries are shown.
 - Session ⋯ menu: fork / rename / **copy session ID** / archive; preset pill at the top-right (new sessions only); thinking / model pills at the bottom-right.
 - **DSH 0.2.1 support**: the composer hint line shows a working-directory pill once the agent switches the session directory with the new `working_directory` tool (click it to reveal the folder); the switch also appears in the transcript as a one-line notice instead of a user bubble. Pending timed questions survive a view reload or session switch (restored from the host's `userQuestions` projection), the background-jobs panel is fed by the new `job/registered` / `job/settled` events (status, exit code and duration), and a host that grants this connection only limited access is reported instead of failing calls with a raw denial code. The bundled `dsh-git-rollback` plugin declares `engines.dsh`, an icon and 15 locale entries, so DSH's plugin manager lists it as compatible with its localized title/description.
 - Source Control title bar: the ✨ button generates a Conventional Commits message from the current diff and fills the SCM input box (a picker appears when several repositories are open).
@@ -97,13 +97,13 @@ Prerequisites: VS Code ≥ 1.90 (built-in chat ≥ 1.95; secondary sidebar conta
 | `dsh.commitModel` | `deepseek-v4-flash` | Model used to generate commit messages (resolved from the DSH model catalog; falls back to the session's current model) |
 | `dsh.commitReasoningEffort` | `low` | Reasoning effort for commit messages (`low` = no thinking on DeepSeek models, fastest) |
 | `dsh.language` | `auto` | UI language: auto / zh-cn / zh-tw / en / ja / ko / de / fr / es / pt / th / id / tr / ru / ar |
-| `dsh.installRollbackPlugin` | `true` | Auto-install the turn-level Git rollback server plugin into the DSH web profile (enables `/rollback`, `/redo`, `/checkpoints`) |
+| `dsh.installRollbackPlugin` | `false` | Install and enable the turn-level Git rollback server plugin only when this setting is on (off by default; turning it off removes the extension-managed install). Enables `/rollback`, `/redo`, `/checkpoints`; restart the DSH server to apply |
 
 ## Turn-level Git rollback setup
 
-- **Automatic (default)**: the extension ships the `dsh-git-rollback` server plugin (host + web client halves) and installs it into your DSH web profile (`~/.dsh/profiles/web`) on activation (idempotent, version-tracked). If your DSH server was already running, the extension offers a one-click restart when it detects the plugin is not loaded yet. The web client half is picked up automatically by the DSH client-modules pipeline on the next server start — no manual setup.
+- **Opt-in (default off)**: the extension ships the `dsh-git-rollback` server plugin (host + web client halves) but does not install it by default. Set `dsh.installRollbackPlugin` to `true`; the extension then installs it into your DSH web profile (`~/.dsh/profiles/web`, idempotent, version-tracked). If the DSH server is already running, the extension offers a one-click restart; the plugin and its UI load on the next server start. Turning the setting off removes the extension-managed copies, the `cordis.patch.yml` load block and the `file:` dependency, then offers a restart — a version you installed yourself with `dsh plugin add` is left untouched.
 - **Manual (web GUI users / other profiles)**: from the terminal, `dsh plugin --profile web add dsh-git-rollback` (published on npm), then restart `dsh web`.
-- Requirements: a Git repository as the session workspace; snapshots are taken at every turn start (turn/start) and survive server restarts via `.dsh/rollback` records + hidden refs (`refs/dsh/checkpoints/<sessionId>`). Disable the auto-install with `dsh.installRollbackPlugin: false`.
+- Requirements: a Git repository as the session workspace; snapshots are taken at every turn start (turn/start) and survive server restarts via `.dsh/rollback` records + hidden refs (`refs/dsh/checkpoints/<sessionId>`). Enable the feature with `dsh.installRollbackPlugin: true` and restart the DSH server; with the setting off (the default) nothing is installed and no rollback UI is shown.
 
 ## Troubleshooting
 
@@ -114,7 +114,7 @@ Prerequisites: VS Code ≥ 1.90 (built-in chat ≥ 1.95; secondary sidebar conta
 - Service worker error in the webview → VS Code 1.100.x platform bug: update VS Code or clear `%APPDATA%\Code\Service Worker\CacheStorage`.
 - "agent preset is fixed" → started sessions cannot switch presets; the preset pill only shows for new sessions.
 - Not connected → run `DSH: Start Server`; check `dsh.url`.
-- Server version: this build targets **DSH 0.2.2-rc.3** and still speaks the wire protocol of 0.2.2-rc.1/rc.2 / 0.2.1-rc.x / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1. On 0.2.2 the automation-task panel upgrades to host-level create / edit / pause / resume / run-now / clear-ended, failed turns offer **Continue generating**, and named AgentTeam subagents keep their names in the catalog; on older hosts these panels stay read-only/absent and keep working. `session/page` remains a supported alias, and the new optional endpoints (worktrees/forge, liveshare, plugin details, action cards, deepseek import) are left untouched when a deployment does not compose them.
+- Server version: this build targets **DSH 0.4.0-rc.1** and keeps the wire fallbacks for 0.2.2-rc.1/rc.2/rc.3 / 0.2.1-rc.x / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1. On 0.4.0-rc.1 session history is read from `session/events`, the model catalog from `models/catalog`, and session content search from the streaming `session/searchStream` (with automatic fallback to `session/page`, `session/modelCatalog`, `session/search` on older hosts); the automation-task panel, **Continue generating** and AgentTeam keep working, and full-text session search is available. `session/page` and `session/modelCatalog` were removed in 0.4, so they are only used as fallbacks on older hosts. The new optional 0.4 features (auxiliary model configuration, connectors/MCP, multi-directory workspaces, Forge worktrees/review, Office preview, read-aloud, device hub) are not wired into the extension UI and are skipped when a deployment does not compose them. Note: DSH 0.4.0-rc.1 requires Node `^24.22.3 || >=26.13.1` for the server.
 - Server does not auto-start → the extension retries every 15 s and connects as soon as the server is up; see the `[server]` log in the "DeepSeek Harness" output channel. If the error mentions `0xC0000142`/`EPERM`, VS Code was launched from a DSH session or a restricted terminal (child process creation blocked) — launch VS Code normally, or set that session's permission to `danger-full-access`.
 
 ## Development
@@ -143,7 +143,7 @@ npm run package     # → Releases/
 > npx @deepseek-ai/dsh web
 > ```
 
-[English version](#) | 发布者:Jager · 最新版本:0.13.73
+[English version](#) | 发布者:Jager · 最新版本:0.13.74
 
 在 VS Code 中直接使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)(`dsh`),与 ChatGPT / Copilot 一样融入 VS Code 聊天体系:内置聊天参与者 `@dsh`、辅助侧栏 / 独立聊天窗口、工作区 / 后台任务 / 轨迹 / 设置面板、回合级 Git 回退,以及**多语言界面**(简体中文 / 繁體中文 / English / 日本語 / 한국어 / Deutsch / Français / Español / Português / ไทย / Bahasa Indonesia / Türkçe / Русский / العربية,跟随 VS Code 显示语言或手动切换)。
 
@@ -158,7 +158,7 @@ npm run package     # → Releases/
 - **回合尾统计**(与网页端一致):`用量 25.8K tok` 胶囊(点击展开 提供方/模型 · 缓存命中率 · 未缓存输入 · 缓存读取/写入 · 输出(含推理占比))、`用时 5分57秒` 胶囊(点击展开 本轮总用时 · 输出速度 TPS · 首 token 用时 TTFT),最右侧显示收尾消息的本地时间(当天 `HH:mm`,更早 `M月D日 HH:mm`,跨年 `Y年M月D日 HH:mm`)。**会话运行中,历史回合的操作条与统计默认隐藏、悬停该条消息才淡入**(网页端 `data-actions-reveal` 同款),只有已结束的最新回合常显。
 - **过程时间线**(与网页端 ToolRow / ThinkRow 一致):思考与工具调用渲染为左侧导轨上的一行——`思考 • <首行摘要>`(流式期间展开,思考结束自动收起,手动开合会被保留)与 `读取 / 写入 / Pwsh / Grep • <人类可读摘要>`(状态点 + 运行中扫光),点击展开完整参数/结果(含图片结果);不再把整段 JSON 铺在行上。过程行随事件实时出现,每段末尾附一行网页端同款汇总(「执行了 1 条命令 · 读取了 1 个文件 · 搜索了 2 次」),点击即可折叠/展开该段;输入框上方的活动行同时说明当前动作(工具标题 + 摘要),不再是笼统的「执行工具…」。
 - **交付文件卡**(与网页端 `present` 一致):模型交付的文件在回合尾渲染为卡片——文件名 + 描述、**打开** 按钮(已跟踪文件直接打开 HEAD→工作区 diff)与 **⋯** 菜单(用默认应用打开 / 在资源管理器中显示)。
-- **回合级 Git 回退**(每条助手回答上的 ↩ 按钮 + 「分支/回退」菜单项):DSH 服务端插件 `dsh-git-rollback` 在每个回合开始时把工作区 git 状态(含未跟踪文件)快照到隐藏引用(`refs/dsh/checkpoints/<sid>`,用户分支历史零污染)并记录在 `.dsh/rollback`;点击按钮即可把工作区恢复到该回合之前的状态。`/rollback [N]`、`/redo`、`/checkpoints` 命令在 web 命令面板与 VS Code 聊天面板通用——回退非破坏性(先存保存点,`/redo` 可恢复,ignored 文件永不触碰)。每条消息的 ⋯/分支菜单另提供 **「撤销本回合改动」**(先预览后确认的审核弹窗,只反向应用该回合自身产生的文件改动——你自己的提交与 HEAD 完全不受影响)、**「查看检查点」** 与「撤销本回合变更并从此处新建分支」。网页端聊天开箱即用地获得同款 Copilot 风格回合分隔线与悬浮还原弹窗(插件 web 半区,经 DSH client-modules 管线分发)。
+- **回合级 Git 回退(可选,默认关闭)**:在设置中开启 `dsh.installRollbackPlugin` 后,扩展才会安装并启用随包携带的 DSH 服务端插件 `dsh-git-rollback`。设置关闭时,回退按钮、分支菜单里的回退项、回合分隔线与 `/rollback` `/redo` `/checkpoints` 斜杠提示全部隐藏。开启后,插件在每个回合开始时把工作区 git 状态(含未跟踪文件)快照到隐藏引用(`refs/dsh/checkpoints/<sid>`,用户分支历史零污染)并记录在 `.dsh/rollback`;每条助手回答上的 ↩ 按钮可把工作区恢复到该回合之前的状态。`/rollback [N]`、`/redo`、`/checkpoints` 命令在 web 命令面板与 VS Code 聊天面板通用——回退非破坏性(先存保存点,`/redo` 可恢复,ignored 文件永不触碰)。每条消息的 ⋯/分支菜单另提供 **「撤销本回合改动」**(先预览后确认的审核弹窗,只反向应用该回合自身产生的文件改动——你自己的提交与 HEAD 完全不受影响)、**「查看检查点」** 与「撤销本回合变更并从此处新建分支」。启用插件后,网页端聊天也会获得同款 Copilot 风格回合分隔线与悬浮还原弹窗(插件 web 半区,经 DSH client-modules 管线分发)。
 
 ![撤销本回合改动审核弹窗](https://raw.githubusercontent.com/NEXTINDIE/DeepSeek-Harness-for-VS-Code/main/media/git.jpg)
 
@@ -234,7 +234,7 @@ npm run watch
 - **`↑` / `↓` 调回之前发送过的输入**(与终端一致,需求来自 issue #20):光标在首行行首(或单行输入)时按 `↑` 逐条回溯历史输入,`↓` 前进;越过最新一条会恢复进入历史前正在编辑的草稿(`Esc` 同效)。调回后手动编辑的内容不会被覆盖;多行文本中方向键仍只移动光标;历史在视图隐藏 / 重载后仍保留。
 - 左下角 `/` 按钮:命令菜单(计划模式 / 压缩上下文 / 设置目标 / 记录反馈 / 切换权限 / 技能 / .claude 命令与技能)。多数项插入命令到输入框(回车执行);**压缩上下文**点击即执行 `/compact`,对话内实时显示压缩行 —— 压缩中扫光,完成后显示「已压缩 N 条历史记录(约 T tokens)」且摘要可展开,被压缩的区间折叠进该行(自动压缩同样单列一行)。
 - 左上角 `+` 按钮:添加文件 / 添加文件夹(二选一);附件行蓝色芯片为自动附加的激活文件(× 移除)。
-- 消息操作条:点击分叉线条图标打开分支/回退菜单 —— 逆时针箭头"回退到此处"(去掉本条及之后)、分叉图标"从此处新建分支"(保留到此)、左上折线"分支并回退到更早位置",以及 git-rollback 插件激活时的"撤销本回合改动 / 查看检查点";分叉会话另有左上箭头"回到主线"。
+- 消息操作条:点击分叉线条图标打开分支/回退菜单 —— 分叉图标"从此处新建分支"(保留到此);开启 `dsh.installRollbackPlugin` 后另有"撤销本回合文件改动 / 查看检查点 / 撤销本回合改动并新建分支";分叉会话另有左上箭头"回到主线"。
 - 会话 ⋯ 菜单:分叉 / 重命名 / **复制会话 ID** / 归档;右上角"预设"胶囊(仅新会话显示);右下角"思考 / 模型"胶囊。
 - **适配 DSH 0.2.1**:Agent 用新的 `working_directory` 工具切换会话目录后,输入框提示行会出现"工作目录"胶囊(点击在资源管理器中定位),对话里同时出现一行小字提示(不再被当成用户发言);待答的限时提问在重载视图或切换会话后依然保留(由宿主的 `userQuestions` 投影还原);后台任务面板改用新的 `job/registered` / `job/settled` 事件驱动(状态、退出码、耗时);若宿主只给本连接授予受限访问权限,会明确提示而不是抛出 `remote-access/denied` 原始错误码。随包分发的 `dsh-git-rollback` 插件补上了 `engines.dsh`、图标与 15 种语言的显示文案,DSH 插件管理里现在显示为"兼容"并带本地化标题/描述。
 - 模式芯片:📝 计划模式(点击退出)、🎯 目标模式(点击管理目标)。
@@ -254,13 +254,13 @@ npm run watch
 | `dsh.commitModel` | `deepseek-v4-flash` | 生成提交信息所用的模型(从 DSH 模型目录解析,找不到时回退当前模型) |
 | `dsh.commitReasoningEffort` | `low` | 生成提交信息时的思考深度(DeepSeek 模型上 low 表示不开思考,最快) |
 | `dsh.language` | `auto` | 界面语言:auto / zh-cn / zh-tw / en / ja / ko / de / fr / es / pt / th / id / tr / ru / ar |
-| `dsh.installRollbackPlugin` | `true` | 自动把回合级 Git 回退服务端插件安装到 DSH web profile(启用 `/rollback`、`/redo`、`/checkpoints`) |
+| `dsh.installRollbackPlugin` | `false` | 开启后才安装并启用回合级 Git 回退服务端插件(默认关闭;关闭时会移除本扩展托管的安装,启用 `/rollback`、`/redo`、`/checkpoints`;重启 DSH 服务器后生效) |
 
 ## 回合级 Git 回退的安装
 
-- **自动(默认)**:扩展随包携带 `dsh-git-rollback` 服务端插件(host + 网页端 client 两半),激活时幂等安装到你的 DSH web profile(`~/.dsh/profiles/web`,带版本标记增量更新)。若 DSH 服务器已在运行,扩展检测到插件未加载时会提示一键重启(仅限本扩展启动的服务器)。网页端 client 半区在下次服务器启动时由 DSH client-modules 管线自动发现,无需手动配置。
+- **可选(默认关闭)**:扩展随包携带 `dsh-git-rollback` 服务端插件(host + 网页端 client 两半),但默认不安装。把 `dsh.installRollbackPlugin` 设为 `true` 后,扩展才会幂等安装到你的 DSH web profile(`~/.dsh/profiles/web`,带版本标记增量更新);若 DSH 服务器已在运行,扩展会提示一键重启,插件与界面在下次服务器启动后生效。把设置改回关闭时,扩展会移除自己托管安装的副本、`cordis.patch.yml` 装载块与 `file:` 依赖,并提示重启;你自己用 `dsh plugin add` 安装的版本不会被触碰。
 - **手动(web 界面用户 / 其他 profile)**:终端执行 `dsh plugin --profile web add dsh-git-rollback`(已发布到 npm),然后重启 `dsh web`。
-- 前提:会话工作区是 git 仓库;每个回合开始(turn/start)自动快照,重启服务器后检查点依然可用(记录在 `.dsh/rollback` + 隐藏引用 `refs/dsh/checkpoints/<会话ID>`)。可设置 `dsh.installRollbackPlugin: false` 关闭自动安装。
+- 前提:会话工作区是 git 仓库;每个回合开始(turn/start)自动快照,重启服务器后检查点依然可用(记录在 `.dsh/rollback` + 隐藏引用 `refs/dsh/checkpoints/<会话ID>`)。先用 `dsh.installRollbackPlugin: true` 开启功能并重启 DSH 服务器;保持默认关闭时不会安装插件,界面也不显示任何回退入口。
 
 ## 故障排查
 
@@ -271,7 +271,7 @@ npm run watch
 - **Webview 报 Service Worker 错误**:VS Code 1.100.x 平台缺陷,升级 VS Code 或清空 `%APPDATA%\Code\Service Worker\CacheStorage`。
 - **"agent preset is fixed"**:已开始的会话不可切换预设,预设胶囊只在新会话显示。
 - **未连接**:执行 `DSH: 启动服务器`;检查 `dsh.url` 端口。
-- **服务器版本**:本版本面向 **DSH 0.2.2-rc.3**,同时仍讲 0.2.2-rc.1/rc.2 / 0.2.1-rc.x / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1 的线协议。0.2.2 上自动化任务面板升级为宿主级「新建 / 编辑 / 暂停 / 继续 / 立即运行 / 清除已结束」,失败回合会出现「继续生成」,具名 AgentTeam 子代理在目录中保留名称;老宿主保持只读/不显示这些入口并继续可用。`session/page` 仍是受支持的兼容别名;部署未组合的新可选端点(变更请求/工作树、liveshare、插件详情、action cards、DeepSeek 会话导入)在扩展侧按「不可用」跳过,不影响核心聊天。
+- **服务器版本**:本版本面向 **DSH 0.4.0-rc.1**,同时保留对 0.2.2-rc.1/rc.2/rc.3 / 0.2.1-rc.x / 0.2.0-rc.2 / 0.1.7-rc.2 / 0.1.5-rc.1 / 0.1.2-rc.1 的线协议回退。0.4.0-rc.1 上会话历史改走 `session/events`,模型目录改走 `models/catalog`,会话内容搜索改走流式 `session/searchStream`(老宿主自动回退到 `session/page`、`session/modelCatalog`、`session/search`);自动化任务面板、「继续生成」、AgentTeam 继续可用,并支持会话全文搜索。`session/page` 与 `session/modelCatalog` 在 0.4 已被移除,扩展只在老宿主上回退使用它们。0.4 新增的可选功能(辅助模型配置、连接器/MCP、多本地目录工作区、Forge 工作树/审阅、Office 预览、朗读、设备中心)尚未接入扩展 UI,部署未组合时按不可用跳过。注意:DSH 0.4.0-rc.1 的服务端运行环境要求 Node `^24.22.3 || >=26.13.1`。
 - **启动时无法自动启动服务器**:扩展会在 VS Code 启动时自动启动 `dsh web`(失败后每 15 秒重探,服务器上线即自动连接);具体失败原因见输出通道 "DeepSeek Harness" 的 `[server]` 日志。若报错含 `0xC0000142`/`EPERM`,说明 VS Code 是从 DSH 会话或受限终端启动的(子进程创建被拦截)——改用普通方式启动 VS Code,或把该会话权限调为 `danger-full-access`。
 
 ## 开发

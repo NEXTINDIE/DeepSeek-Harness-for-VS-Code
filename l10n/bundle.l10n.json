@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "This host (DSH < 0.2.2) does not support running automation tasks immediately.",
   "hub.scheduleUnsupportedDeleteInactive": "This host (DSH < 0.2.2) does not support clearing ended tasks in bulk.",
   "notice.continueGenerationFailed": "Continue generation failed: {error}",
-  "notice.agentTeamToggleFailed": "Failed to toggle agent team collaboration: {error}"
+  "notice.agentTeamToggleFailed": "Failed to toggle agent team collaboration: {error}",
+  "rollback.pluginDisabledHint": "The turn-level Git rollback plugin has been disabled and removed from the DSH web profile. Restart the DSH server to apply the change."
 }

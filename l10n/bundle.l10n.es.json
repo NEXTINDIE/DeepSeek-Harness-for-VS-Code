@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "Este host (DSH < 0.2.2) no admite ejecutar tareas de automatización de inmediato.",
   "hub.scheduleUnsupportedDeleteInactive": "Este host (DSH < 0.2.2) no admite borrar tareas terminadas en bloque.",
   "notice.continueGenerationFailed": "Error al continuar la generación: {error}",
-  "notice.agentTeamToggleFailed": "Error al cambiar la colaboración de equipo de agentes: {error}"
+  "notice.agentTeamToggleFailed": "Error al cambiar la colaboración de equipo de agentes: {error}",
+  "rollback.pluginDisabledHint": "El complemento de reversión Git por turno se ha desactivado y eliminado del perfil web de DSH. Reinicia el servidor DSH para aplicar el cambio."
 }

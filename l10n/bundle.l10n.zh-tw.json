@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "目前宿主(DSH < 0.2.2)不支援立即執行自動化任務。",
   "hub.scheduleUnsupportedDeleteInactive": "目前宿主(DSH < 0.2.2)不支援批次清除已結束任務。",
   "notice.continueGenerationFailed": "繼續產生失敗:{error}",
-  "notice.agentTeamToggleFailed": "切換智慧體團隊協作失敗:{error}"
+  "notice.agentTeamToggleFailed": "切換智慧體團隊協作失敗:{error}",
+  "rollback.pluginDisabledHint": "回合級 Git 回退外掛已停用並從 DSH web profile 移除。重啟 DSH 伺服器後生效。"
 }

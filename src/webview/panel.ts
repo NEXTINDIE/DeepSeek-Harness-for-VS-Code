@@ -30,6 +30,11 @@ export class ChatPanelProvider implements vscode.WebviewViewProvider {
     this.channel?.postAccountState(view);
   }
 
+  /** 回合级 Git 回退设置变化:转发给 webview(立即显示/隐藏回退入口)。 */
+  postRollbackSetting(): void {
+    this.channel?.postRollbackSetting();
+  }
+
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     const channel = new ChatChannel(this.hub, this.ctx, {
       webview: webviewView.webview,

@@ -45,7 +45,7 @@
   "config.language.id": "อินโดนีเซีย",
   "config.language.tr": "ตุรกี",
   "config.language.ar": "อาหรับ",
-  "config.installRollbackPlugin": "ติดตั้งปลั๊กอิน Git rollback รายเทิร์นลงในโปรไฟล์ web ของ DSH โดยอัตโนมัติ (เปิดใช้งาน /rollback, /redo, /checkpoints; มีผลหลังรีสตาร์ทเซิร์ฟเวอร์ DSH)",
+  "config.installRollbackPlugin": "ติดตั้งและเปิดใช้งานปลั๊กอิน Git rollback รายเทิร์นในโปรไฟล์ web ของ DSH เฉพาะเมื่อเปิดตัวเลือกนี้ (ค่าเริ่มต้นปิด; เมื่อปิดจะลบการติดตั้งที่ส่วนขยายจัดการ) เปิดใช้งาน /rollback, /redo, /checkpoints และมีผลหลังรีสตาร์ทเซิร์ฟเวอร์ DSH",
   "config.agentDirs": "ความเข้ากันได้ของการกำหนดค่าโมเดล: เปิดใช้งานความเข้ากันได้กับไดเรกทอรีการกำหนดค่าของแต่ละเครื่องมือ (โฟลเดอร์เวิร์กสเปซและไดเรกทอรีผู้ใช้)",
   "config.agentDirs.claude": "เข้ากันได้กับ Claude — สแกน .claude (คำสั่ง ทักษะ) ในเวิร์กสเปซและไดเรกทอรีผู้ใช้ (~/.claude) และรายงาน CLAUDE.md / AGENTS.md",
   "config.agentDirs.codex": "เข้ากันได้กับ Codex — สแกน .codex (config.toml, ทักษะ) ในเวิร์กสเปซและไดเรกทอรีผู้ใช้ (~/.codex)",

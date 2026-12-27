@@ -45,7 +45,7 @@
   "config.language.id": "インドネシア語",
   "config.language.tr": "トルコ語",
   "config.language.ar": "アラビア語",
-  "config.installRollbackPlugin": "ターン単位の Git ロールバックプラグインを DSH web profile に自動インストールします(/rollback、/redo、/checkpoints が有効化;DSH サーバー再起動後に有効)",
+  "config.installRollbackPlugin": "有効にした場合のみ、ターン単位の Git ロールバックプラグインを DSH web profile にインストールして有効化します(既定はオフ。オフにすると拡張機能が管理するインストールを削除)。/rollback、/redo、/checkpoints を有効化し、DSH サーバー再起動後に有効になります。",
   "config.agentDirs": "モデル設定の互換性:各ツールの設定ディレクトリ(ワークスペースフォルダーとユーザーホーム)との互換性を有効化",
   "config.agentDirs.claude": "Claude と互換 — ワークスペースとユーザーホーム(~/.claude)の .claude(コマンド、スキル)をスキャンし、CLAUDE.md / AGENTS.md を報告",
   "config.agentDirs.codex": "Codex と互換 — ワークスペースとユーザーホーム(~/.codex)の .codex(config.toml、スキル)をスキャン",

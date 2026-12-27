@@ -45,7 +45,7 @@
   "config.language.id": "Indonesio",
   "config.language.tr": "Turco",
   "config.language.ar": "Árabe",
-  "config.installRollbackPlugin": "Instala automáticamente el complemento de reversión Git por turno en el perfil web de DSH (habilita /rollback, /redo, /checkpoints; surte efecto tras reiniciar el servidor DSH)",
+  "config.installRollbackPlugin": "Instala y activa el complemento de reversión Git por turno en el perfil web de DSH solo cuando esta opción esté activada (desactivada de forma predeterminada; al desactivarla se elimina la instalación gestionada por la extensión). Habilita /rollback, /redo, /checkpoints; surte efecto tras reiniciar el servidor DSH.",
   "config.agentDirs": "Compatibilidad de configuración de modelo: habilitar compatibilidad con los directorios de configuración de cada herramienta (carpeta del espacio de trabajo y directorio de usuario)",
   "config.agentDirs.claude": "Compatible con Claude — analizar .claude (comandos, habilidades) en el espacio de trabajo y el directorio de usuario (~/.claude), y reportar CLAUDE.md / AGENTS.md",
   "config.agentDirs.codex": "Compatible con Codex — analizar .codex (config.toml, habilidades) en el espacio de trabajo y el directorio de usuario (~/.codex)",

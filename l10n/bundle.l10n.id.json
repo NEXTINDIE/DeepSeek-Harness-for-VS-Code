@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "Host ini (DSH < 0.2.2) tidak mendukung menjalankan tugas otomatisasi segera.",
   "hub.scheduleUnsupportedDeleteInactive": "Host ini (DSH < 0.2.2) tidak mendukung pembersihan massal tugas yang sudah selesai.",
   "notice.continueGenerationFailed": "Gagal melanjutkan pembuatan: {error}",
-  "notice.agentTeamToggleFailed": "Gagal mengalihkan kolaborasi tim agen: {error}"
+  "notice.agentTeamToggleFailed": "Gagal mengalihkan kolaborasi tim agen: {error}",
+  "rollback.pluginDisabledHint": "Plugin rollback Git per giliran telah dinonaktifkan dan dihapus dari profil web DSH. Mulai ulang server DSH untuk menerapkan perubahan."
 }

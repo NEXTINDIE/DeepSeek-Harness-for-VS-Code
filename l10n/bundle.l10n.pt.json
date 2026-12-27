@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "Este host (DSH < 0.2.2) não oferece suporte à execução imediata de tarefas de automação.",
   "hub.scheduleUnsupportedDeleteInactive": "Este host (DSH < 0.2.2) não oferece suporte à limpeza em massa de tarefas concluídas.",
   "notice.continueGenerationFailed": "Falha ao continuar a geração: {error}",
-  "notice.agentTeamToggleFailed": "Falha ao alternar a colaboração de equipe de agentes: {error}"
+  "notice.agentTeamToggleFailed": "Falha ao alternar a colaboração de equipe de agentes: {error}",
+  "rollback.pluginDisabledHint": "O plugin de reversão Git por turno foi desativado e removido do perfil web do DSH. Reinicie o servidor DSH para aplicar a alteração."
 }

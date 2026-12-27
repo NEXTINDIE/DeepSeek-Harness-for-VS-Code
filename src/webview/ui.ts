@@ -300,6 +300,8 @@ const state = {
   turnLastDeltaMs: new Map<number, number>(),
   /** 回合级 Git 回退快照(服务端插件写入 .dsh/rollback,宿主推送可用清单) */
   rollback: undefined as { sessionId: string; available: boolean; checkpoints: { turn: number; time: number }[] } | undefined,
+  /** 回合级 Git 回退是否在设置中开启(默认关闭,不显示任何回退入口)。 */
+  rollbackEnabled: false,
   /** 计划模式状态(plan/mode 事件) */
   planMode: false,
   /**
@@ -2210,6 +2212,7 @@ function renderRollbackReview(preview: RbPreview) {
 
 /** 请求 /undo 精确撤销的预览(该回合自身产生的改动);turn 缺省 = 最近有结束快照的回合。 */
 function openRollbackUndo(turn?: number, afterConfirm?: () => void) {
+  if (!state.rollbackEnabled) return;
   const requestId = `rb:${Date.now()}`;
   rbState.mode = "undo";
   rbState.requestId = requestId;
@@ -2292,6 +2295,7 @@ function renderUndoReview(preview: RbUndoPreview) {
 
 /** 请求检查点清单数据并打开弹窗。 */
 function openCheckpointsDialog() {
+  if (!state.rollbackEnabled) return;
   const requestId = `rcp:${Date.now()}`;
   rbState.mode = "checkpoints";
   rbState.requestId = requestId;
@@ -2926,10 +2930,15 @@ function slashCandidates(query: string): { token: string; label: string }[] {
     { token: "/compact", label: t("压缩上下文") },
     { token: "/feedback ", label: t("记录反馈") },
     { token: "/permission ", label: t("切换权限") },
-    { token: "/rollback ", label: t("回退回合改动") },
-    { token: "/redo", label: t("重做回退") },
-    { token: "/checkpoints", label: t("查看检查点") },
   ];
+  // 回合级 Git 回退默认关闭:关闭时不提示 /rollback /redo /checkpoints(服务端插件也不会安装)
+  if (state.rollbackEnabled) {
+    fixed.push(
+      { token: "/rollback ", label: t("回退回合改动") },
+      { token: "/redo", label: t("重做回退") },
+      { token: "/checkpoints", label: t("查看检查点") },
+    );
+  }
   // 刚输入 /(无过滤词)时:只展示主要命令列表,技能等展开到列表后段
   const out = query === "" ? [...fixed] : fixed.filter((c) => c.token.slice(1).toLowerCase().startsWith(query));
   let skills = state.skills ?? [];
@@ -5398,28 +5407,33 @@ function renderActions(node: NodeState) {
           });
           menu.append(row);
         };
-        // 工作区回退(服务端 dsh-git-rollback 插件命令):先弹「精确撤销」确认窗口,只撤销该回合自身产生的文件改动,不动你自己的提交
-        add(ICONS.rewind, t("撤销本回合文件改动"), () => {
-          openRollbackUndo();
-        });
-        add(ICONS.ledger, t("查看检查点"), () => {
-          openCheckpointsDialog();
-        });
+        // 工作区回退(服务端 dsh-git-rollback 插件命令):先弹「精确撤销」确认窗口,只撤销该回合自身产生的文件改动,不动你自己的提交。
+        // 该功能默认关闭:只有设置 dsh.installRollbackPlugin 开启时才显示这些入口。
+        if (state.rollbackEnabled) {
+          add(ICONS.rewind, t("撤销本回合文件改动"), () => {
+            openRollbackUndo();
+          });
+          add(ICONS.ledger, t("查看检查点"), () => {
+            openCheckpointsDialog();
+          });
+        }
         // 从此处新建分支(保留到此;回退语义由"分支并回退到更早位置"承载,不再提供重复的"回退到此处")
         add(ICONS.branch, t("从此处新建分支"), () => {
           vscode.postMessage({ kind: "forkAt", seq: node.seq });
         });
         // 撤销本回合改动并新建分支:先弹该回合的「精确撤销」确认,确认后回退该回合改动 + 从此处新建会话分支
-        add(ICONS.corner, t("撤销本回合改动并新建分支"), () => {
-          if (typeof node.turn === "number" && node.turn > 0) {
-            openRollbackUndo(node.turn, () => {
+        if (state.rollbackEnabled) {
+          add(ICONS.corner, t("撤销本回合改动并新建分支"), () => {
+            if (typeof node.turn === "number" && node.turn > 0) {
+              openRollbackUndo(node.turn, () => {
+                vscode.postMessage({ kind: "forkAt", seq: node.seq });
+              });
+            } else {
+              // 该消息没有可用的回合检查点:退化为仅从此处新建分支
               vscode.postMessage({ kind: "forkAt", seq: node.seq });
-            });
-          } else {
-            // 该消息没有可用的回合检查点:退化为仅从此处新建分支
-            vscode.postMessage({ kind: "forkAt", seq: node.seq });
-          }
-        });
+            }
+          });
+        }
         // 若当前是分叉分支,追加"回到主线"
         const currentSession = state.sessions.find((s) => s.sessionId === state.current);
         if (currentSession?.parentSessionId) {
@@ -6071,7 +6085,7 @@ function handleEvent(wire: WireEvent) {
     case "turn/start": {
       // 回合边界:同一对话的上一回合与本回合之间插入「还原检查点」分隔线
       // (GitHub Copilot 同款);第一个回合之前不插(没有"上一回合")。
-      if (state.turnStarts.length > 0) {
+      if (state.rollbackEnabled && state.turnStarts.length > 0) {
         appendNode({ kind: "turn-divider", key: `turn-div:${ev.seq}`, el: null, turn: typeof data.turn === "number" ? data.turn : undefined });
       }
       // 「下一条消息到来时收起」:新回合开始即收起之前各回合的过程段
@@ -8918,6 +8932,7 @@ function handleMessage(msg: any) {
       state.settingsDescribe = null;
       state.turnStarts = [];
       state.rollback = undefined;
+      state.rollbackEnabled = msg.rollbackEnabled === true;
       // 计划模式状态在 8223-8225 已按 `plan` 投影设好;这里不能再无条件清零,
       // 否则重载/切会话后「计划模式」芯片会消失(投影在场时保持投影结论)。
       if (!msg.plan) state.planMode = false;
@@ -9196,6 +9211,21 @@ function handleMessage(msg: any) {
             if (n.kind === "assistant" && n.actionsEl && typeof n.turn === "number") renderActions(n);
           }
         }
+      }
+      break;
+    }
+    case "rollbackSetting": {
+      // 设置页切换 dsh.installRollbackPlugin 后立即生效于界面(服务端插件的安装/移除另行处理)
+      state.rollbackEnabled = msg.enabled === true;
+      if (!state.rollbackEnabled) {
+        state.rollback = undefined;
+        rbClose();
+        // 已渲染的「还原检查点」分隔线一并移除;之后重放/新回合也不会再插入
+        state.nodes = state.nodes.filter((n) => {
+          if (n.kind !== "turn-divider") return true;
+          n.el?.remove();
+          return false;
+        });
       }
       break;
     }

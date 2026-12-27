@@ -207,5 +207,6 @@
   "hub.scheduleUnsupportedRun": "Bu ana makine (DSH < 0.2.2) otomasyon görevlerini hemen çalıştırmayı desteklemiyor.",
   "hub.scheduleUnsupportedDeleteInactive": "Bu ana makine (DSH < 0.2.2) biten görevleri toplu temizlemeyi desteklemiyor.",
   "notice.continueGenerationFailed": "Üretmeye devam etme başarısız: {error}",
-  "notice.agentTeamToggleFailed": "Ajan ekibi işbirliği değiştirilemedi: {error}"
+  "notice.agentTeamToggleFailed": "Ajan ekibi işbirliği değiştirilemedi: {error}",
+  "rollback.pluginDisabledHint": "Tur başına Git geri alma eklentisi devre dışı bırakıldı ve DSH web profilinden kaldırıldı. Değişikliği uygulamak için DSH sunucusunu yeniden başlatın."
 }

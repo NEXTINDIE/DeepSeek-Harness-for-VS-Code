@@ -45,7 +45,7 @@
   "config.language.id": "Endonezce",
   "config.language.tr": "Türkçe",
   "config.language.ar": "Arapça",
-  "config.installRollbackPlugin": "Turn bazlı Git geri alma eklentisini DSH web profiline otomatik kur (/rollback, /redo, /checkpoints etkinleştirilir; DSH sunucusu yeniden başlatıldığında etkili olur)",
+  "config.installRollbackPlugin": "Turn bazlı Git geri alma eklentisini DSH web profiline yalnızca bu seçenek etkinleştirildiğinde kurup etkinleştirir (varsayılan olarak kapalı; kapatıldığında uzantının yönettiği kurulum kaldırılır). /rollback, /redo, /checkpoints'i etkinleştirir; DSH sunucusu yeniden başlatıldıktan sonra geçerli olur.",
   "config.agentDirs": "Model yapılandırma uyumluluğu: her aracın yapılandırma dizinleriyle (çalışma alanı klasörü ve kullanıcı ana dizini) uyumluluğu etkinleştir",
   "config.agentDirs.claude": "Claude ile uyumlu — çalışma alanı ve kullanıcı ana dizinindeki (~/.claude) .claude (komutlar, beceriler) taranır ve CLAUDE.md / AGENTS.md bildirilir",
   "config.agentDirs.codex": "Codex ile uyumlu — çalışma alanı ve kullanıcı ana dizinindeki (~/.codex) .codex (config.toml, beceriler) taranır",

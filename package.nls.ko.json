@@ -45,7 +45,7 @@
   "config.language.id": "인도네시아어",
   "config.language.tr": "터키어",
   "config.language.ar": "아랍어",
-  "config.installRollbackPlugin": "턴 단위 Git 롤백 플러그인을 DSH web profile에 자동 설치합니다(/rollback, /redo, /checkpoints 활성화;DSH 서버 재시작 후 적용)",
+  "config.installRollbackPlugin": "사용하도록 설정한 경우에만 턴 단위 Git 롤백 플러그인을 DSH web profile에 설치하고 활성화합니다(기본값 꺼짐; 끄면 확장이 관리하는 설치가 제거됩니다). /rollback, /redo, /checkpoints를 활성화하며 DSH 서버 재시작 후 적용됩니다.",
   "config.agentDirs": "모델 설정 호환: 각 도구의 설정 디렉터리(작업 영역 폴더 및 사용자 홈)와의 호환성 활성화",
   "config.agentDirs.claude": "Claude 호환 — 작업 영역과 사용자 홈(~/.claude)의 .claude(명령어, 스킬)를 스캔하고 CLAUDE.md / AGENTS.md 보고",
   "config.agentDirs.codex": "Codex 호환 — 작업 영역과 사용자 홈(~/.codex)의 .codex(config.toml, 스킬)를 스캔",

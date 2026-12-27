@@ -97,10 +97,25 @@ export interface RemoteStreamHandle {
 }
 
 /**
- * DSH Web API 客户端(0.1.7-rc.2 线协议,兼容 0.1.5 / 0.1.2 的参数名与端点差异):
+ * DSH Web API 客户端(对齐 0.4.0-rc.1 线协议,并兼容 0.2.2 / 0.2.1 / 0.2.0 / 0.1.7 / 0.1.5 / 0.1.2 的参数名与端点差异):
  * - 一元:POST /api/<namespace>/<method>,信封 payload 为恰好一个字段的 {args:{...}};
  * - 流:/api/remote.mux 单 WebSocket 多路(session/follow、session/control、workspace/follow、$events);
  * - 认证:GET /?token=<启动 token> 交换签名 cookie,所有请求携带。
+ *
+ * 0.2.2-rc.3 → 0.4.0-rc.1 与本客户端相关的线协议差异(已按发布包 diff + 真实 0.4.0-rc.1 服务器验证):
+ * - **移除 session/modelCatalog** → models/catalog(返回 default / routableProviders / groups /
+ *   failures / auxiliarySlots / auxiliaryAutomatic);sessionModels / llmModels 改走新端点;
+ * - **移除 session/page** → session/events(同参:address / throughSeq / beforeSeq / maxMessages,
+ *   返回 records / cursor / hasMore);会话历史与子代理历史改走新端点;
+ * - **移除 session/search** → 流式 session/searchStream(request:{query,archived?,expanded?,seen?,
+ *   continuation?},帧 type:"matches" 携带 items、type:"done" 携带 hasMore/available/complete);
+ *   收集所有 matches 帧并映射为旧的 {items,hasMore};done.available=false 时报 search/unavailable;
+ * - 老宿主(0.4 之前)对以上新端点返回 method-unavailable/404 时,自动回退到旧端点;
+ * - 移除的 session/canOpenWorkspacePath|openWorkspacePath|workspacePathApplications|
+ *   initializeDefaultModel 与 forgePanel 工作树端点本扩展未使用,无需适配;
+ * - 会话事件移除 tool-workflow/*、新增 action-cards/decision 与 environment/change;会话投影
+ *   移除 forgeWorktree、新增 agentPresetSelectable / sessionWorktree / timeline /
+ *   workingDirectoryHost;扩展对未知事件/投影保持忽略,不阻塞现有能力。
  *
  * 0.1.5-rc.1 → 0.1.7-rc.2 与本客户端相关的线协议差异:
  * - 信封、remote.mux 流与 $events 帧形状不变(已按 0.1.7-rc.2 发布包核对);
@@ -565,7 +580,51 @@ export class DshApiClient {
     return this.request<SessionListValue>("session/list", { _request: {} });
   }
   searchSessions(query: string) {
-    return this.request<SessionSearchValue>("session/search", { request: { query } });
+    // 0.4.0 起 session/search 被流式 session/searchStream 取代;老宿主回退旧端点。
+    return this.searchSessionsStream(query).catch((error) => {
+      if (this.isEndpointUnavailable(error)) {
+        return this.request<SessionSearchValue>("session/search", { request: { query } });
+      }
+      throw error;
+    });
+  }
+  /** 收集 session/searchStream 的 matches 帧直到 done,返回旧 UI 约定的 {items,hasMore}。 */
+  private searchSessionsStream(query: string): Promise<SessionSearchValue> {
+    return new Promise<SessionSearchValue>((resolve, reject) => {
+      let handle: RemoteStreamHandle | undefined;
+      let settled = false;
+      const items: SessionSearchValue["items"] = [];
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        handle?.cancel();
+        fn();
+      };
+      const timer = setTimeout(() => finish(() => reject(new DshApiError("search/timeout", "会话搜索超时"))), 15_000);
+      handle = this.openStream(
+        "session/searchStream",
+        { request: { query } },
+        {
+          onItem: (value) => {
+            const frame = value as
+              | { type: "matches"; items?: SessionSearchValue["items"] }
+              | { type: "done"; hasMore?: boolean; available?: boolean };
+            if (frame?.type === "matches" && Array.isArray(frame.items)) items.push(...frame.items);
+            else if (frame?.type === "done") {
+              if (frame.available === false) {
+                finish(() => reject(new DshApiError("search/unavailable", "当前服务器未启用会话全文搜索索引")));
+              } else {
+                finish(() => resolve({ items, hasMore: frame.hasMore === true }));
+              }
+            }
+          },
+          onEnd: () => finish(() => resolve({ items, hasMore: false })),
+          onError: (error) => finish(() => reject(new DshApiError(error.code || "search/failed", error.message || "会话搜索失败", error.details))),
+        },
+      );
+      this.startStreams();
+    });
   }
   readAttachment(sessionId: string, attachmentId: string) {
     return this.request<{ attachment: { id: string; mediaType?: string; name?: string; [key: string]: unknown }; data: string }>(
@@ -576,9 +635,38 @@ export class DshApiClient {
   createSession(payload: SessionCreateRequest) {
     return this.request<SessionCreateValue>("session/create", { request: payload });
   }
-  /** 0.1.2 起历史分页改为 session/page(需要 throughSeq)。 */
+  /** 0.1.2 起历史分页改为 session/page;0.4 起 session/page 移除,统一 session/events。 */
   sessionHistory(payload: SessionHistoryRequest) {
-    return this.request<SessionHistoryValue>("session/page", { request: payload });
+    return this.requestWithFallback<SessionHistoryValue>("session/events", { request: payload }, "session/page");
+  }
+  /**
+   * 端点不可用的统一判定。
+   * 一元请求的 404 被 request() 映射成 method-unavailable;0.2.2 一代的老宿主对
+   * remote.mux 上未导出的流式方法返回 gateway/invocation-unavailable
+   * ("no active Remote method exports this endpoint"),两者的错误码都带或不带
+   * gateway/ 前缀,都要触发向旧端点的回退。
+   */
+  private isEndpointUnavailable(error: unknown): boolean {
+    if (!(error instanceof DshApiError)) return false;
+    const code = error.code.toLowerCase();
+    return (
+      code === "method-unavailable" ||
+      code === "gateway/method-unavailable" ||
+      code === "gateway/invocation-unavailable" ||
+      code === "gateway/definition-unavailable" ||
+      /未提供端点|http 404|not found|no active remote method exports this endpoint/i.test(error.message)
+    );
+  }
+  /** 主端点不存在(HTTP 404 / method-unavailable)时回退到老端点。 */
+  private async requestWithFallback<T>(primary: string, args: unknown, fallback: string, timeoutMs?: number): Promise<T> {
+    try {
+      return await this.request<T>(primary, args, timeoutMs);
+    } catch (error) {
+      if (this.isEndpointUnavailable(error)) {
+        return this.request<T>(fallback, args, timeoutMs);
+      }
+      throw error;
+    }
   }
   /**
    * 非激活读取一个会话的完整投影基线(session/projections;0.1.5 起可用)。
@@ -745,15 +833,17 @@ export class DshApiClient {
     return this.request<{ archivedSessionIds: string[] }>("workspace/unarchiveSession", { request: { sessionId } });
   }
 
-  /** 0.1.2 起模型目录统一在 session/modelCatalog(= 旧 session.models + llm.models);
-   *  服务器返回 {default, routableProviders, groups, failures},映射回扩展的 {current, routable,…} 视图。 */
-  async sessionModels(_sessionId: string) {
-    const catalog = await this.request<{
+  /** 0.4 起目录端点从 session/modelCatalog 移到 models/catalog;老宿主回退。 */
+  private modelCatalogRaw() {
+    return this.requestWithFallback<{
       default: { provider: string; model: string; reasoningEffort?: string };
       routableProviders: string[];
       groups: SessionModelsValue["groups"];
       failures: SessionModelsValue["failures"];
-    }>("session/modelCatalog", {});
+    }>("models/catalog", {}, "session/modelCatalog", 60_000);
+  }
+  async sessionModels(_sessionId: string) {
+    const catalog = await this.modelCatalogRaw();
     return {
       current: catalog.default,
       routable: catalog.routableProviders.length > 0,
@@ -883,16 +973,20 @@ export class DshApiClient {
   listSubagents(parentSessionId: string) {
     return this.request<{ entries: SubagentEntry[]; parentAvailable: boolean }>("subagents/list", { parentSessionId });
   }
-  /** 0.1.2 起子代理历史 = session/page + subagent 地址。 */
+  /** 0.1.2 起子代理历史 = session/page + subagent 地址;0.4 起改为 session/events。 */
   subagentHistory(parentSessionId: string, childSessionId: string, mode: "one-shot" | "continuable", throughSeq: number, beforeSeq?: number, maxMessages?: number) {
-    return this.request<SessionHistoryValue>("session/page", {
-      request: {
-        address: { kind: "subagent", parentSessionId, childSessionId, mode },
-        throughSeq,
-        ...(beforeSeq !== undefined ? { beforeSeq } : {}),
-        ...(maxMessages !== undefined ? { maxMessages } : {}),
+    return this.requestWithFallback<SessionHistoryValue>(
+      "session/events",
+      {
+        request: {
+          address: { kind: "subagent", parentSessionId, childSessionId, mode },
+          throughSeq,
+          ...(beforeSeq !== undefined ? { beforeSeq } : {}),
+          ...(maxMessages !== undefined ? { maxMessages } : {}),
+        },
       },
-    });
+      "session/page",
+    );
   }
   /**
    * 给可继续对话的子代理补发消息。
@@ -1208,9 +1302,9 @@ export class DshApiClient {
     const rows = await this.request<{ id: string; name: string }[]>("llm/listProviders", {}, 60_000);
     return { providers: rows.map((r) => ({ provider: r.id, displayName: r.name, settingsNs: "", settingsPath: [], active: true } as ConfigurableProviderView)) };
   }
-  /** 0.1.2 起 llm.models 并入 session/modelCatalog。 */
+  /** 0.4 起 llm.models 与 session/modelCatalog 统一为 models/catalog。 */
   llmModels() {
-    return this.request<{ groups: SessionModelsValue["groups"]; failures: SessionModelsValue["failures"] }>("session/modelCatalog", {}, 60_000);
+    return this.modelCatalogRaw().then((catalog) => ({ groups: catalog.groups, failures: catalog.failures }));
   }
   llmDiscoverModels(payload: { settingsNs: string; provider?: string; baseURL?: string; api?: string; apiKey?: string }) {
     const { settingsNs, ...request } = payload;

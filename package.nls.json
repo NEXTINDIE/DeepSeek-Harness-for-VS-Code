@@ -49,7 +49,7 @@
   "config.agentDirs.claude": "Compatible with Claude — scan .claude (commands, skills) in the workspace and your user home (~/.claude), and report CLAUDE.md / AGENTS.md",
   "config.agentDirs.codex": "Compatible with Codex — scan .codex (config.toml, skills) in the workspace and your user home (~/.codex)",
   "config.agentDirs.githubCopilot": "Compatible with GitHub Copilot — scan .github (instructions, agents, prompts) in the workspace and your user home (~/.github)",
-  "config.installRollbackPlugin": "Automatically install the turn-level Git rollback plugin into the DSH web profile (enables /rollback, /redo, /checkpoints; takes effect after the DSH server restarts)",
+  "config.installRollbackPlugin": "Install and enable the turn-level Git rollback plugin in the DSH web profile only when enabled (off by default; disabling removes the extension-managed install). Enables /rollback, /redo, /checkpoints; takes effect after the DSH server restarts",
   "config.agentDirs.dshUserSkills": "Show / hide DSH user-global skills (~/.dsh/skills, ~/.agents/skills) in the available-skills list",
   "config.language.ru": "Russian",
   "cmd.openCordisPanel.title": "Open Cordis plugins panel",
