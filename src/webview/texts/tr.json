@@ -818,5 +818,9 @@
   "负责人": "Sahip",
   "未分配": "Atanmamış",
   "被依赖阻塞": "Bağımlılıklar nedeniyle bloke",
-  "任务记录无效:{message}": "Kaydedilen görev kaydı geçersiz: {message}"
+  "任务记录无效:{message}": "Kaydedilen görev kaydı geçersiz: {message}",
+  "请选择模型": "Model seçin",
+  "自动审查": "Otomatik inceleme",
+  "启用自动审查": "Otomatik incelemeyi etkinleştir",
+  "自动审查说明": "Otomatik inceleme sandbox olmadan çalışır. Her yerel araç çağrısı ve PTC iç çağrısından önce, geçerli ajanla aynı model bunun izin verilip verilmeyeceğini inceler; reddedilen her çağrıyı siz onaylar veya reddedersiniz. Bu özellik deneyseldir, işlemleri yanlışlıkla kabul veya reddedebilir ve ek token tüketir."
 }

@@ -120,6 +120,8 @@ interface ModelInfo {
   id: string;
   name: string;
   description?: string;
+  /** 模型目录声明的角标(如发布日期/版本日期),与网页端模型选择器同源。 */
+  badge?: { text: string | Record<string, string>; tone?: string };
   reasoning?: { efforts: ModelEffort[]; defaultEffort?: string };
 }
 
@@ -849,6 +851,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   "read-only": "只读",
   "workspace-write": "工作区可写",
   "danger-full-access": "完全访问(危险)",
+  auto: "自动审查",
   custom: "自定义",
 };
 
@@ -857,6 +860,7 @@ const PERMISSION_ICONS: Record<string, { icon: string; danger?: boolean }> = {
   "read-only": { icon: "lock" },
   "workspace-write": { icon: "edit" },
   "danger-full-access": { icon: "alert", danger: true },
+  auto: { icon: "eye" },
   custom: { icon: "unlock" },
 };
 
@@ -1527,6 +1531,11 @@ const EN_TEXT: Record<string, string> = {
   "perm.desc.workspaceWrite": "The agent may create and edit files inside the workspace; anything outside it needs approval.",
   "perm.desc.dangerFullAccess": "No sandbox and no approvals: the agent can read and modify any file on this machine.",
   "perm.desc.custom": "Custom sandbox and approval policy configured by the host.",
+  // ---- 模型选择器与自动审查权限(对齐网页端 0.4) ----
+  "请选择模型": "Select model",
+  "自动审查": "Auto review",
+  "启用自动审查": "Enable Auto review",
+  "自动审查说明": "Auto review runs without a sandbox. Before every native tool call and PTC inner call, the same model as the current agent reviews whether to allow it; you approve or reject each call it denies. This feature is experimental, can falsely allow or deny actions, and uses additional tokens.",
   "添加文件": "Add file",
   "添加文件夹": "Add folder",
   "添加图片": "Add image",
@@ -2492,10 +2501,11 @@ const modelPillHead = el("button", "model-pill-head");
 modelPillHead.type = "button";
 modelPillHead.title = t("模型与思考(推理强度)");
 const modelPillLabel = el("span", "model-pill-label");
+const modelPillBadge = el("span", "model-pill-badge-slot");
 const modelPillModel = el("span", "model-pill-model");
 const modelPillSep = el("span", "model-pill-sep", " · ");
 const modelPillEffort = el("span", "model-pill-effort");
-modelPillLabel.append(modelPillModel, modelPillSep, modelPillEffort);
+modelPillLabel.append(modelPillBadge, modelPillModel, modelPillSep, modelPillEffort);
 const modelPillChevron = el("span", "model-pill-chevron");
 modelPillChevron.append(lineIcon(ICONS.down2, 12));
 modelPillHead.append(modelPillLabel, modelPillChevron);
@@ -3376,6 +3386,9 @@ document.addEventListener("keydown", (e) => {
 });
 permissionPillHead.addEventListener("click", (e) => {
   e.stopPropagation();
+  // 权限目录会随实验插件(如自动审查)的启停变化:每次展开前请宿主刷新一次,
+  // 让新启用的选项无需重载 VS Code 就出现在下拉中。
+  vscode.postMessage({ kind: "refreshPermissions" });
   renderPermissionPill();
   const opening = permissionPillPop.hidden;
   permissionPillPop.hidden = !opening;
@@ -3496,11 +3509,9 @@ function renderPlusMenu() {
       const danger = PERMISSION_ICONS[option.value]?.danger === true;
       item(
         active ? "check" : permissionIcon(option.value),
-        permissionLabel(option.value, option.name),
+        `${permissionLabel(option.value, option.name)}${option.value === "auto" ? " · EXP" : ""}`,
         () => {
-          state.permissions = { ...(state.permissions ?? { options: [], currentValue: "" }), currentValue: option.value };
-          renderPermissionPill();
-          vscode.postMessage({ kind: "permission", preset: option.value });
+          void choosePermissionPreset(option.value);
         },
         (option.description ?? "") + (danger ? (option.description ? " · " : "") + t("危险:放开全部沙箱与审批限制") : ""),
         danger ? "perm-danger" : undefined,
@@ -6874,30 +6885,66 @@ function renderAgentTeamToggle() {
   mppTeamToggle.title = team.enabled === true ? t("点击关闭智能体团队协作") : t("点击启用智能体团队协作");
 }
 
-/** 弹层内的推理等级分段按钮(默认 + 每个强度一个选项;点击即切换,面板保持打开以便连选模型与强度)。 */
+const MODEL_BADGE_TONES = new Set(["neutral", "info", "success", "warning"]);
+/** DeepSeek 自家路由与网页端一致:Off 只在它是该模型默认等级时才出现。 */
+const MODEL_OFF_HIDDEN_PROVIDERS = new Set(["deepseek-account", "deepseek-official"]);
+
+/** 解析目录角标文案:字符串原样返回,多语言映射按当前界面语言 → 基础语言 → 英文回退。 */
+function resolveCatalogText(value: string | Record<string, string> | undefined): string {
+  if (typeof value === "string") return value;
+  if (!value || typeof value !== "object") return "";
+  const lang = (state.lang ?? "zh-cn").toLowerCase();
+  const base = lang.split("-")[0];
+  const candidates = [lang, base, lang.startsWith("zh") ? "zh" : "", lang.startsWith("zh") ? "zh-cn" : "", "en"];
+  for (const key of candidates) {
+    const text = key ? value[key] : undefined;
+    if (typeof text === "string" && text.trim()) return text;
+  }
+  return Object.values(value).find((text) => typeof text === "string" && text.trim()) ?? "";
+}
+
+/** 构造网页端同款的模型目录角标;无文案时不显示。 */
+function modelBadgeNode(badge: ModelInfo["badge"]): HTMLElement | undefined {
+  if (!badge) return undefined;
+  const text = resolveCatalogText(badge.text).trim();
+  if (!text) return undefined;
+  const node = el("span", "model-badge", text);
+  node.dataset.tone = badge.tone && MODEL_BADGE_TONES.has(badge.tone) ? badge.tone : "neutral";
+  return node;
+}
+
+function appendModelBadge(parent: HTMLElement, badge: ModelInfo["badge"]): void {
+  const node = modelBadgeNode(badge);
+  if (node) parent.append(node);
+}
+
+/** 弹层内的推理等级分段按钮(与网页端一致:显示有效默认等级,DeepSeek 路由隐藏 Off)。 */
 function renderThinkingSeg() {
   thinkSeg.innerHTML = "";
   const m = state.models?.current;
   const modelInfo = m ? findModel(m.provider, m.model) : undefined;
-  const efforts = modelInfo?.reasoning?.efforts ?? [];
-  mppThink.hidden = efforts.length === 0;
+  const reasoning = modelInfo?.reasoning;
+  const efforts = reasoning?.efforts ?? [];
+  mppThink.hidden = !m || !modelInfo || !reasoning || efforts.length === 0;
   renderAgentTeamToggle();
-  if (efforts.length === 0) return;
-  const make = (label: string, effort: string | undefined) => {
-    const active = effort ? m?.reasoningEffort === effort : !m?.reasoningEffort;
+  if (!m || !modelInfo || !reasoning || efforts.length === 0) return;
+  const hidesOff = MODEL_OFF_HIDDEN_PROVIDERS.has(m.provider);
+  const offered = hidesOff ? efforts.filter((effort) => effort.id !== "off" || effort.id === reasoning.defaultEffort) : efforts;
+  const effectiveEffort = m.reasoningEffort ?? reasoning.defaultEffort;
+  const make = (label: string, effort: string | undefined, active: boolean) => {
     const b = el("button", "think-opt" + (active ? " active" : ""));
     b.type = "button";
     b.textContent = label;
-    b.title = effort ? (modelInfo?.reasoning?.efforts.find((x) => x.id === effort)?.description ?? label) : label;
+    b.title = effort ? (efforts.find((x) => x.id === effort)?.description ?? label) : label;
     b.addEventListener("click", () => {
-      if (!m) return;
       setLocalModelEffort(effort);
       vscode.postMessage({ kind: "selectModel", provider: m.provider, model: m.model, ...(effort ? { effort } : {}) });
     });
     thinkSeg.append(b);
   };
-  make(t("默认"), undefined);
-  for (const effort of efforts) make(effort.name || effort.id, effort.id);
+  // 只有模型未声明默认等级时才提供「默认」= 清除显式选择;否则直接列出实际等级。
+  if (reasoning.defaultEffort === undefined) make(t("默认"), undefined, effectiveEffort === undefined);
+  for (const effort of offered) make(effort.name || effort.id, effort.id, effectiveEffort === effort.id);
 }
 
 function findModel(provider: string, model: string): ModelInfo | undefined {
@@ -6907,41 +6954,40 @@ function findModel(provider: string, model: string): ModelInfo | undefined {
 function renderModelPill() {
   const m = state.models?.current;
   const modelInfo = m ? findModel(m.provider, m.model) : undefined;
-  const effortName = m?.reasoningEffort
-    ? (modelInfo?.reasoning?.efforts.find((e) => e.id === m.reasoningEffort)?.name ?? m.reasoningEffort)
-    : t("默认");
-  modelPillModel.textContent = m ? modelName(m.provider, m.model) : t("模型");
-  modelPillEffort.textContent = m ? effortName : "";
-  modelPillSep.hidden = !m;
+  const effectiveEffort = modelInfo ? (m?.reasoningEffort ?? modelInfo.reasoning?.defaultEffort) : undefined;
+  const effortName = effectiveEffort
+    ? (modelInfo?.reasoning?.efforts.find((e) => e.id === effectiveEffort)?.name ?? effectiveEffort)
+    : "";
+  modelPillBadge.innerHTML = "";
+  appendModelBadge(modelPillBadge, modelInfo?.badge);
+  // 与网页端一致:当前选择不在可用目录中时显示「请选择模型」,而不是把原始 provider/model id 当成一项。
+  modelPillModel.textContent = m ? (modelInfo?.name ?? t("请选择模型")) : t("模型");
+  modelPillEffort.textContent = effortName;
+  modelPillSep.hidden = !effortName;
   modelPillHead.disabled = (state.models?.groups?.length ?? 0) === 0;
   modelPillList.innerHTML = "";
   const groups = state.models?.groups ?? [];
   const multiGroup = groups.length > 1;
-  let currentInList = false;
   for (const g of groups) {
+    if (multiGroup) modelPillList.append(el("div", "model-pill-group-label", g.name));
     for (const model of g.models) {
       const row = el("button", "model-pill-item");
       row.type = "button";
-      row.append(el("span", "model-pill-item-name", multiGroup ? `${g.name} / ${model.name}` : model.name));
+      const nameWrap = el("span", "model-pill-item-name");
+      nameWrap.append(el("span", "model-pill-item-text", model.name));
+      appendModelBadge(nameWrap, model.badge);
+      row.append(nameWrap);
       if (m && m.provider === g.id && m.model === model.id) {
-        currentInList = true;
         row.append(el("span", "model-pill-item-check", "✓"));
       }
       row.addEventListener("click", () => {
-        // 选完模型后面板保持打开,可继续调推理等级;点外部或 Esc 关闭
-        vscode.postMessage({ kind: "selectModel", provider: g.id, model: model.id, effort: state.models?.current?.reasoningEffort });
+        // 与网页端一致:换模型时清掉旧等级,由宿主按新模型默认值解析。
+        // 选完模型后面板保持打开,可继续调推理等级;点外部或 Esc 关闭。
+        vscode.postMessage({ kind: "selectModel", provider: g.id, model: model.id });
         renderModelPill();
       });
       modelPillList.append(row);
     }
-  }
-  // 当前模型不在目录(例如临时模型)时,补一个只读占位项
-  if (m && !currentInList) {
-    const row = el("button", "model-pill-item current-missing");
-    row.type = "button";
-    row.append(el("span", "model-pill-item-name", modelName(m.provider, m.model)));
-    row.append(el("span", "model-pill-item-check", "✓"));
-    modelPillList.prepend(row);
   }
 }
 
@@ -7015,14 +7061,46 @@ const PERMISSION_DESCRIPTION_KEYS: Record<string, string> = {
   "read-only": "perm.desc.readOnly",
   "workspace-write": "perm.desc.workspaceWrite",
   "danger-full-access": "perm.desc.dangerFullAccess",
+  auto: "自动审查说明",
   custom: "perm.desc.custom",
 };
 
+/** 简体中文源文案(其他语言走上面的翻译键;此前 zh-cn 会把内部键名直接显示出来)。 */
+const PERMISSION_DESCRIPTION_ZH: Record<string, string> = {
+  "read-only": "只允许读取文件与工作区,不能做任何修改。",
+  "workspace-write": "可以在工作区内创建与修改文件;工作区之外的操作需要审批。",
+  "danger-full-access": "不设沙箱、不做审批:agent 可以读写本机任意文件。",
+  auto: "自动审查不使用沙箱。每次原生工具调用和 PTC 内层调用前，都会由与当前 agent 相同的模型进行审查；审查拒绝的调用由你批准或拒绝。此功能仍属实验性，可能误放行或误拒绝，并会消耗额外 token。",
+  custom: "由宿主配置的自定义沙箱与审批策略。",
+};
+
 function permissionDescription(value: string, fromCatalog?: string): string {
+  const lang = (state.lang ?? "zh-cn").toLowerCase();
+  if (lang === "zh" || lang === "zh-cn") return PERMISSION_DESCRIPTION_ZH[value] ?? fromCatalog ?? "";
   // 目录给出的英文说明作为兜底;本地 l10n 文案优先(与网页端一致)
   const localized = t(PERMISSION_DESCRIPTION_KEYS[value] ?? "");
   if (localized) return localized;
   return fromCatalog ?? "";
+}
+
+/** 应用一个权限预设(界面先乐观更新,宿主拒绝时由 permissions 推送回滚)。 */
+function applyPermissionPreset(preset: string) {
+  state.permissions = { ...(state.permissions ?? { options: [], currentValue: "" }), currentValue: preset };
+  renderPermissionPill();
+  vscode.postMessage({ kind: "permission", preset });
+}
+
+/** 选择权限预设;网页端同样要求先确认“自动审查（实验）”的风险后才真正切换。 */
+async function choosePermissionPreset(preset: string): Promise<void> {
+  if (preset === "auto") {
+    const confirmed = await showDialog({
+      title: t("启用自动审查"),
+      text: t("自动审查说明"),
+      confirmLabel: t("启用自动审查"),
+    });
+    if (confirmed !== "yes") return;
+  }
+  applyPermissionPreset(preset);
 }
 
 /** 权限胶囊 = 收起态(⚠ 图标 + 名称 + ▾)+ 弹层(标题/了解更多 + 选项列表:图标/名称/说明/✓)。 */
@@ -7045,17 +7123,17 @@ permissionPillIcon.append(lineIcon(PERMISSION_ICONS[current]?.icon ?? ICONS.lock
 optIcon.append(lineIcon(permissionIcon(option.value), 13));
 row.append(optIcon);
     const body = el("span", "pp-opt-body");
-    body.append(el("span", "pp-opt-name", permissionLabel(option.value, option.name)));
+    const optionName = el("span", "pp-opt-name", permissionLabel(option.value, option.name));
+    if (option.value === "auto") optionName.append(el("span", "perm-exp", "EXP"));
+    body.append(optionName);
     const desc = permissionDescription(option.value, option.description);
     if (desc) body.append(el("span", "pp-opt-desc", desc));
     row.append(body);
     if (current === option.value) row.append(el("span", "pp-opt-check", "✓"));
     row.addEventListener("click", () => {
-      state.permissions = { ...(state.permissions ?? { options: [], currentValue: "" }), currentValue: option.value };
-      renderPermissionPill();
       permissionPillPop.hidden = true;
       permissionPill.classList.remove("open");
-      vscode.postMessage({ kind: "permission", preset: option.value });
+      void choosePermissionPreset(option.value);
     });
     permissionPillList.append(row);
   }

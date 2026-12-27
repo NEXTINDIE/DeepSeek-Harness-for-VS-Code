@@ -818,5 +818,9 @@
   "负责人": "Propietario",
   "未分配": "Sin asignar",
   "被依赖阻塞": "Bloqueado por dependencias",
-  "任务记录无效:{message}": "Registro de tarea persistente no válido: {message}"
+  "任务记录无效:{message}": "Registro de tarea persistente no válido: {message}",
+  "请选择模型": "Seleccionar un modelo",
+  "自动审查": "Revisión automática",
+  "启用自动审查": "Activar la revisión automática",
+  "自动审查说明": "Auto review se ejecuta sin zona de pruebas. Antes de cada llamada a la herramienta nativa y llamada interna PTC, el mismo modelo que el agente actual revisa si se permite; usted aprueba o rechaza cada llamada que rechaza. Esta característica es experimental, puede permitir o denegar acciones falsamente y utiliza tokens adicionales."
 }

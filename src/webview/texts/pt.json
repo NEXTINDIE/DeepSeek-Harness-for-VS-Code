@@ -818,5 +818,9 @@
   "负责人": "Proprietário",
   "未分配": "Não atribuído",
   "被依赖阻塞": "Bloqueado por dependências",
-  "任务记录无效:{message}": "Registro de tarefa persistente inválido: {message}"
+  "任务记录无效:{message}": "Registro de tarefa persistente inválido: {message}",
+  "请选择模型": "Selecionar um modelo",
+  "自动审查": "Revisão automática",
+  "启用自动审查": "Ativar a revisão automática",
+  "自动审查说明": "Auto review é executado sem sandbox. Antes de cada chamada de ferramenta nativa e chamada interna PTC, o mesmo modelo do agente atual analisa se deve permitir isso; você aprova ou rejeita cada chamada negada. Este recurso é experimental, pode permitir ou negar ações falsamente e usa tokens adicionais."
 }

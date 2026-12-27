@@ -818,5 +818,9 @@
   "负责人": "Propriétaire",
   "未分配": "Non attribué",
   "被依赖阻塞": "Bloqué par des dépendances",
-  "任务记录无效:{message}": "Enregistrement de tâche persistant invalide : {message}"
+  "任务记录无效:{message}": "Enregistrement de tâche persistant invalide : {message}",
+  "请选择模型": "Sélectionner un modèle",
+  "自动审查": "Vérification automatique",
+  "启用自动审查": "Activer la vérification automatique",
+  "自动审查说明": "Auto review fonctionne sans bac à sable. Avant chaque appel d'outil natif et appel interne PTC, le même modèle que l'agent actuel vérifie s'il doit l'autoriser ; vous approuvez ou rejetez chaque appel qu'il refuse. Cette fonctionnalité est expérimentale, peut autoriser ou refuser à tort des actions et utilise des jetons supplémentaires."
 }

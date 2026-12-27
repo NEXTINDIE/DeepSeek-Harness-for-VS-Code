@@ -2227,11 +2227,62 @@ img.inline-image-missing {
   min-width: 0;
 }
 
+.model-pill-badge-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.model-pill-badge-slot:empty {
+  display: none;
+}
+
 .model-pill-model {
   max-width: 148px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 模型目录角标(发布日期/版本日期):与网页端模型选择器的 Tag 同源。 */
+.model-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 16px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.model-badge[data-tone="neutral"] {
+  color: #a8adb4;
+  background: rgba(148, 163, 184, 0.14);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.model-badge[data-tone="info"] {
+  color: #75b8ff;
+  background: rgba(56, 139, 253, 0.16);
+  border-color: rgba(56, 139, 253, 0.36);
+}
+
+.model-badge[data-tone="success"] {
+  color: #6fd39a;
+  background: rgba(46, 160, 67, 0.16);
+  border-color: rgba(46, 160, 67, 0.36);
+}
+
+.model-badge[data-tone="warning"] {
+  color: #e2b93d;
+  background: rgba(210, 153, 34, 0.16);
+  border-color: rgba(210, 153, 34, 0.36);
 }
 
 .model-pill-sep {
@@ -2295,11 +2346,26 @@ img.inline-image-missing {
 }
 
 .model-pill-item-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 1;
+  min-width: 0;
+}
+
+.model-pill-item-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.model-pill-group-label {
+  padding: 6px 9px 2px;
+  color: var(--dsh-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .model-pill-item-check {
@@ -4589,8 +4655,25 @@ img.inline-image-missing {
 }
 
 .pp-opt-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.perm-exp {
+  display: inline-flex;
+  align-items: center;
+  height: 14px;
+  padding: 0 4px;
+  border: 1px solid var(--dsh-border);
+  border-radius: 4px;
+  color: var(--dsh-muted);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
 }
 
 .pp-opt-desc {

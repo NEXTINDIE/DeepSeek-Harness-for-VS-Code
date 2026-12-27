@@ -811,13 +811,14 @@ export class ChatChannel {
   private permissionCatalogCache: { value: string; name: string; description?: string }[] | undefined;
 
   /**
-   * 拉取进程级权限目录(一次即可,进程级不随会话变化)。
-   * 旧宿主(无该端点)返回空数组,此时退回投影里可能带上的 options。
+   * 拉取进程级权限目录。force 时重新读取,以发现运行中刚启用的实验权限插件
+   * (例如自动审查);旧宿主(无该端点)返回空数组,此时退回投影里可能带上的 options。
    */
-  private async ensurePermissionCatalog(): Promise<{ value: string; name: string; description?: string }[]> {
-    if (this.permissionCatalogCache !== undefined) return this.permissionCatalogCache;
+  private async ensurePermissionCatalog(force = false): Promise<{ value: string; name: string; description?: string }[]> {
+    if (!force && this.permissionCatalogCache !== undefined) return this.permissionCatalogCache;
     const catalog = await this.hub.permissionCatalog();
-    this.permissionCatalogCache = catalog?.options ?? [];
+    if (catalog?.options) this.permissionCatalogCache = catalog.options;
+    else if (this.permissionCatalogCache === undefined) this.permissionCatalogCache = [];
     return this.permissionCatalogCache;
   }
 
@@ -838,7 +839,7 @@ export class ChatChannel {
 
   /** 拉取目录后重推当前会话的权限数据(启动时目录可能比投影晚到)。 */
   private async pushPermissions(sessionId: string) {
-    await this.ensurePermissionCatalog();
+    await this.ensurePermissionCatalog(true);
     if (this.hub.store.currentSessionId !== sessionId) return;
     this.post({
       kind: "permissions",
@@ -1919,6 +1920,10 @@ export class ChatChannel {
             this.post({ kind: "permissions", sessionId: current, value: this.mergePermissions(current, store.permissions.get(current)) });
           }
         }
+        break;
+      }
+      case "refreshPermissions": {
+        if (current) await this.pushPermissions(current);
         break;
       }
       case "updateQueue": {

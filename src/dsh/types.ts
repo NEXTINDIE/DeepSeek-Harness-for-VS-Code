@@ -538,10 +538,20 @@ export interface ModelReasoning {
   defaultEffort?: string;
 }
 
+export type ModelCatalogBadgeTone = "neutral" | "info" | "success" | "warning";
+
+export interface ModelCatalogBadge {
+  /** Literal badge text, or translations keyed by lowercase language id (must include "en"). */
+  text: string | Record<string, string>;
+  tone: ModelCatalogBadgeTone;
+}
+
 export interface ModelCatalogModel {
   id: string;
   name: string;
   description?: string;
+  /** Selector badge declared by the model listing (for example a release/date marker). */
+  badge?: ModelCatalogBadge;
   reasoning?: ModelReasoning;
 }
 

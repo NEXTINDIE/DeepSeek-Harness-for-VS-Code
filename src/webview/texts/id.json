@@ -818,5 +818,9 @@
   "负责人": "Pemilik",
   "未分配": "Belum ditugaskan",
   "被依赖阻塞": "Diblokir oleh dependensi",
-  "任务记录无效:{message}": "Catatan tugas tersimpan tidak valid: {message}"
+  "任务记录无效:{message}": "Catatan tugas tersimpan tidak valid: {message}",
+  "请选择模型": "Pilih model",
+  "自动审查": "Tinjauan otomatis",
+  "启用自动审查": "Aktifkan tinjauan otomatis",
+  "自动审查说明": "Tinjauan otomatis berjalan tanpa sandbox. Sebelum setiap panggilan alat asli dan panggilan internal PTC, model yang sama dengan agen saat ini meninjau apakah akan mengizinkannya; Anda menyetujui atau menolak setiap panggilan yang ditolaknya. Fitur ini masih eksperimental, dapat mengizinkan atau menolak tindakan secara keliru, dan memakai token tambahan."
 }

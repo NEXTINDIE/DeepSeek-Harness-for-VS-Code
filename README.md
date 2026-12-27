@@ -6,7 +6,7 @@
 > npx @deepseek-ai/dsh web
 > ```
 
-[中文版](#chinese) | Publisher: Jager · Latest: 0.13.74
+[中文版](#chinese) | Publisher: Jager · Latest: 0.13.75
 
 Use [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) directly in VS Code, alongside ChatGPT / Copilot: the built-in `@dsh` chat participant, secondary sidebar / standalone chat windows, workspaces / jobs / trajectory / settings panels, turn-level Git rollback, and a **multi-language UI** (简体中文 / 繁體中文 / English / 日本語 / 한국어 / Deutsch / Français / Español / Português / ไทย / Bahasa Indonesia / Türkçe / Русский / العربية — follows the VS Code display language or switch manually).
 
@@ -39,7 +39,8 @@ Use [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) 
 - **Subagents**: status chips with recent-reply preview.
 - **Skills**: available skills listed in the `/` menu (official skill.list).
 - **.claude / .codex / GitHub Copilot directories**: CLAUDE.md / AGENTS.md auto-loaded by the DSH core; `.claude/commands`, `.claude/skills`, `.codex/skills` (SKILL.md), `.github/copilot-instructions.md`, `.github/instructions`, `.github/agents` and `.github/prompts` are listed in the `/` menu and insertable.
-- **Permissions**: read-only / workspace-write / full-access switch (official `/permission` command).
+- **Model picker (web parity)**: the composer model pill uses the catalog display name, provider groups and localized model `badge` markers (such as the `1214` release/date badge). It shows the model's effective default reasoning effort, hides `Off` for DeepSeek's own routes unless it is the default, and treats a saved selection outside the available catalog as "Select model" instead of adding a duplicate raw ID. Changing models clears the previous explicit effort and lets the host apply the new model's default.
+- **Permissions**: read-only / workspace-write / full-access switch (official `/permission` command). When the experimental auto-review plugin is enabled, the same dropdown adds a localized **Auto review** option with an `EXP` marker and a risk description, and requires confirmation before `/permission auto` is applied; the permission catalog refreshes whenever the dropdown is opened.
 - **Cross-project sessions**: per-folder @dsh sessions; multi-root follows the active editor; `dsh.participantSessionMode: global` to share one session.
 - **Workspace browser** (📁 button, web Workspaces parity): sessions grouped by workspace; add / rename / delete / reorder workspaces; per-group session ordering and archive; session content search (instant title matches + server content search with local fallback when the index is disabled); rows show waiting-for-approval / plan-review / question / running states.
 - **Background jobs panel** (⚙️ button): bash / pwsh / subagent jobs for the current session with status, timings, and detail, live from session/jobs frames.
@@ -143,7 +144,7 @@ npm run package     # → Releases/
 > npx @deepseek-ai/dsh web
 > ```
 
-[English version](#) | 发布者:Jager · 最新版本:0.13.74
+[English version](#) | 发布者:Jager · 最新版本:0.13.75
 
 在 VS Code 中直接使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)(`dsh`),与 ChatGPT / Copilot 一样融入 VS Code 聊天体系:内置聊天参与者 `@dsh`、辅助侧栏 / 独立聊天窗口、工作区 / 后台任务 / 轨迹 / 设置面板、回合级 Git 回退,以及**多语言界面**(简体中文 / 繁體中文 / English / 日本語 / 한국어 / Deutsch / Français / Español / Português / ไทย / Bahasa Indonesia / Türkçe / Русский / العربية,跟随 VS Code 显示语言或手动切换)。
 
@@ -174,7 +175,8 @@ npm run package     # → Releases/
 - **子代理**:对话底部显示子代理芯片(运行状态),点击查看最近回复。
 - **技能**:/ 菜单列出会话可用技能(官方 skill.list),点击插入提示词。
 - **.claude / .codex / GitHub Copilot 目录**:CLAUDE.md / AGENTS.md 由 DSH 核心自动读取(菜单显示 ✅);.claude/commands 与 .claude/skills、.codex/skills(SKILL.md)、.github/copilot-instructions.md、.github/instructions、.github/agents、.github/prompts 均可在 / 菜单中查看并插入使用。
-- **读写权限**:权限胶囊切换只读 / 工作区可写 / 完全访问(危险),官方 `/permission` 命令。
+- **模型选择器(网页端对齐)**:输入框右下角的模型胶囊使用目录显示名、提供方分组与本地化的 `badge` 模型日期/版本角标(如 `1214`);显示模型实际生效的默认推理等级,DeepSeek 自家路由隐藏 `Off`(除非它是默认等级);当前选择不在可用目录中时显示「请选择模型」,不再额外伪造一条原始 ID。切换模型会清掉旧的显式推理等级,交由宿主按新模型默认值解析。
+- **读写权限**:权限胶囊切换只读 / 工作区可写 / 完全访问(危险),官方 `/permission` 命令;如果启用了实验性自动审查插件,下拉中还会显示带 `EXP` 标记的**自动审查**选项和风险说明,选择后需确认才应用 `/permission auto`。每次展开权限下拉都会刷新权限目录。
 - **跨项目会话**:每项目(工作区文件夹)独立 @dsh 会话;多根工作区跟随活动编辑器;`/session <ID>` 显式切换;`dsh.participantSessionMode: global` 可全局共用。
 - **工作区浏览器**(📁 按钮,网页端 Workspace 对齐):按工作区分组显示会话;添加 / 重命名 / 删除 / 上移下移工作区,组内会话排序与归档;会话内容搜索(标题即时匹配 + 服务器内容搜索,后端索引禁用时自动回退本地匹配);会话行显示 等待审批 / 计划待审 / 等待回答 / 运行中 状态。
 - **后台任务面板**(⚙️ 按钮):当前会话的 bash / pwsh / 子代理等后台任务清单(状态 · 起止时间 · 耗时 · 明细),随 session/jobs 帧实时刷新。

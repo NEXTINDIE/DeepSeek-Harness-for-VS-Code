@@ -818,5 +818,9 @@
   "负责人": "Besitzer",
   "未分配": "Nicht zugewiesen",
   "被依赖阻塞": "Durch Abhängigkeiten blockiert",
-  "任务记录无效:{message}": "Ungültiger gespeicherter Aufgabeneintrag: {message}"
+  "任务记录无效:{message}": "Ungültiger gespeicherter Aufgabeneintrag: {message}",
+  "请选择模型": "Modell auswählen",
+  "自动审查": "Automatische Prüfung",
+  "启用自动审查": "Automatische Prüfung aktivieren",
+  "自动审查说明": "Auto review läuft ohne Sandbox. Vor jedem nativen Tool-Aufruf und PTC-Innenaufruf überprüft dasselbe Modell wie der aktuelle Agent, ob dies zulässig ist. Sie genehmigen oder lehnen jeden abgelehnten Aufruf ab. Diese Funktion ist experimentell, kann Aktionen fälschlicherweise zulassen oder verweigern und verwendet zusätzliche Token."
 }
